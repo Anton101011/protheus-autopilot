@@ -7,7 +7,7 @@
   const TIER = [['ok', '#15803D', 'k_ok'], ['mid', '#D97706', 'k_mid'], ['bad', '#B91C1C', 'k_bad']];
   const TASKS = Object.keys(TC), DAY = 864e5;
   const D = { period: 'p_month', task: '', data: null, notes: [], snap: null, charts: {} };
-  const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };   // 本地日期
   const range = (p) => ({ p_today: [ymd(Date.now()), null], p_week: [ymd(Date.now() - 6 * DAY), null], p_month: [ymd(Date.now() - 29 * DAY), null], p_all: [null, null] })[p];
   const tname = (k) => t('t_' + k);
   const AX = { axisLine: { lineStyle: { color: '#CBD5E1' } }, axisTick: { show: false }, axisLabel: { color: '#5B6474' }, splitLine: { lineStyle: { color: '#EEF0F4' } } };
@@ -45,6 +45,7 @@
   async function load() {
     const [since, until] = range(D.period);
     D.data = D.snap ? D.data : await window.app.API.dashboard({ since, until, task: D.task || null });
+    D.fresh = Date.now();
     window.app.render();
     paint();
   }
@@ -81,7 +82,7 @@
         <button class="icon noprint" data-png="${id}" aria-label="PNG">${ic('down')}</button></div><div class="chart" id="${id}"></div></div>`).join('')}</div>`}
         <div id="dnotes"></div><div class="card"><h2>${esc(t('d_runs'))}</h2><div class="scroll" id="druns"></div></div>`;
     },
-    mount() { if (!D.data) load(); else paint(); },
+    mount() { D.snap || Date.now() - (D.fresh || 0) < 2000 ? paint() : load(); },   // 每次进看板重新取数；刚取过（重画引起的）就不重复取
     ctx: () => ({ name: 'dashboard', period: t(D.period), since: range(D.period)[0], task: D.task || 'all', snapshot: D.snap, ...(D.data ? { kpi: D.data.kpi, by_task: D.data.by_task, reasons: D.data.reasons, daily: D.data.daily } : {}) }),
   };
 
