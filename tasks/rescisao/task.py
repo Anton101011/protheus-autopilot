@@ -116,3 +116,4 @@ def writeback(xlsx, chunks, mode, lang, out):
         sm.column_dimensions['A'].width = 44
     xl.save_copy(xlsx, out, fn)
     return counts
+TIER = {'ok': {'成功', '原本已勾', '试运行-找到'}, 'mid': set()}

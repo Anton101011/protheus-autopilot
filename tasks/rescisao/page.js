@@ -9,7 +9,7 @@ const cols = () => {
 };
 const rows = () => {
   const c = cols();
-  return [...grid().shadowRoot.querySelectorAll('tbody tr')].map((tr) => ({
+  return trs(grid()).map((tr) => ({
     tr, reg: txt(tr.children[c.reg]), name: txt(tr.children[c.name]), branch: txt(tr.children[c.branch]),
     regCell: tr.children[c.reg],
   })).filter((r) => /^\d{6}$/.test(r.reg));
@@ -19,17 +19,10 @@ const stateOf = (tr) => {
   const s = tr?.querySelector('div.image-cell')?.getAttribute('style') || '';
   return s.includes('lbok') ? '已勾' : s.includes('lbno') ? '未勾' : '?';
 };
-const isSelected = (tr) => tr.classList.contains('selected-row') || tr.classList.contains('lost-selected-row');
 const sig = () => rows().map((r) => r.reg).join(',');
 
 // ---------- 操作 ----------
-const blocked = () => !!document.querySelector('wa-dialog[blocked]');
-const waitIdle = async (timeout = 10000) => {
-  const t0 = Date.now();
-  await sleep(300);
-  while (blocked() && Date.now() - t0 < timeout) await sleep(100);
-  await sleep(100);
-};
+const idle = () => waitIdle(10000, 300, 100);
 const KEYCODES = { PageDown: 34, PageUp: 33, ArrowDown: 40, ArrowUp: 38 };
 const pageKey = async (k) => {
   const el = grid().shadowRoot.querySelector('.horizontal-scroll') || grid();
@@ -37,7 +30,7 @@ const pageKey = async (k) => {
     el.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: KEYCODES[k], which: KEYCODES[k],
       bubbles: true, cancelable: true, composed: true }));
   }
-  await waitIdle();
+  await idle();
 };
 
 // ---------- 结果 ----------
@@ -65,18 +58,18 @@ async function processOne(t, dry) {
   if (dry) { record(t, '试运行-找到'); return true; }
 
   // 1. 先选中
-  for (let i = 0; i < 2 && !isSelected(row.tr); i++) {
+  for (let i = 0; i < 2 && !isSel(row.tr); i++) {
     click1(row.regCell);
-    await waitIdle();
+    await idle();
     row = find(t.reg);
     if (!row) { record(t, '失败', '选中后行不在屏幕上'); consecutiveFail++; return true; }
     if (stateOf(row.tr) === '已勾') { record(t, '成功', '选中时已勾上'); consecutiveFail = 0; return true; }
   }
-  if (!isSelected(row.tr)) { record(t, '失败', '无法选中该行'); consecutiveFail++; return true; }
+  if (!isSel(row.tr)) { record(t, '失败', '无法选中该行'); consecutiveFail++; return true; }
 
   // 2. 双击勾选
   dbl(row.regCell);
-  await waitIdle();
+  await idle();
   row = find(t.reg);
   const after = row ? stateOf(row.tr) : '行不在屏幕上';
   if (after === '已勾') { record(t, '成功'); consecutiveFail = 0; }

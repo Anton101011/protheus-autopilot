@@ -29,5 +29,22 @@ const dbl = (el) => { click1(el); ['mousedown', 'mouseup', 'click', 'dblclick'].
 const KC = { Enter: 13, ArrowDown: 40, PageDown: 34, PageUp: 33, F3: 114, F11: 122, Escape: 27 };
 const key = (el, k) => { for (const t of ['keydown', 'keypress', 'keyup']) el.dispatchEvent(new KeyboardEvent(t,
   { key: k, code: k, keyCode: KC[k], which: KC[k], bubbles: true, cancelable: true, composed: true })); };
+// 写输入框：组件值 hv（null = 不写组件）+ 输入框值 v，再发 input/change · grava o campo e avisa o componente
+const setVal = (el, v, hv = v) => {
+  el.focus();
+  const host = el.getRootNode().host;
+  try { if (host && hv !== null) host.value = hv; } catch (e) { /* ignore */ }
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
+  for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true, composed: true }));
+};
+const trs = (g) => [...g.shadowRoot.querySelectorAll('tbody tr')];
+const isSel = (tr) => tr.classList.contains('selected-row') || tr.classList.contains('lost-selected-row');
+const blocked = () => !!document.querySelector('wa-dialog[blocked]');
+const waitIdle = async (ms = 10000, a = 500, b = 300) => {
+  const t0 = Date.now();
+  await sleep(a);
+  while (blocked() && Date.now() - t0 < ms) await sleep(100);
+  await sleep(b);
+};
 const loadS = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
 const saveS = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* 存不下也继续 */ } };

@@ -20,7 +20,7 @@ const rows = () => {
   const c = { branch: ths.indexOf('Branch'), reg: ths.indexOf('Registration'), name: ths.indexOf('Name'),
     cdesc: ths.indexOf('C Center des'), admit: ths.findIndex((h) => h.startsWith('Admis')) };
   const iso = (s) => { const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[1]}-${m[2]}` : s; }; // MM/DD/YYYY
-  return [...g.shadowRoot.querySelectorAll('tbody tr')].map((tr) => ({
+  return trs(g).map((tr) => ({
     branch: txt(tr.children[c.branch]), reg: txt(tr.children[c.reg]), name: txt(tr.children[c.name]), cdesc: txt(tr.children[c.cdesc]),
     admit: c.admit >= 0 ? iso(txt(tr.children[c.admit])) : '',
   })).filter((r) => r.name || r.reg);
@@ -31,9 +31,9 @@ const rowEl = (reg, branch) => {
   const g = grid(); if (!g) return null;
   const h = [...g.shadowRoot.querySelectorAll('thead th')].map(txt);
   const ci = h.indexOf('Registration'), bi = h.indexOf('Branch');
-  const trs = [...g.shadowRoot.querySelectorAll('tbody tr')].filter((r) => txt(r.children[ci]) === reg && (!branch || txt(r.children[bi]) === branch));
-  if (trs.length !== 1) return null; // 找不到或仍不唯一 → 不猜
-  return { tr: trs[0], cell: trs[0].children[ci] };
+  const hit = trs(g).filter((r) => txt(r.children[ci]) === reg && (!branch || txt(r.children[bi]) === branch));
+  if (hit.length !== 1) return null; // 找不到或仍不唯一 → 不猜
+  return { tr: hit[0], cell: hit[0].children[ci] };
 };
 const parts = () => {
   const tis = deepAll().filter((x) => x.tagName === 'WA-TEXT-INPUT' && x.shadowRoot?.querySelector('input') &&
@@ -55,13 +55,6 @@ const parts = () => {
 };
 
 // ---------- 操作 ----------
-const blocked = () => !!document.querySelector('wa-dialog[blocked]');
-const waitIdle = async (timeout = 10000) => {
-  const t0 = Date.now();
-  await sleep(500);
-  while (blocked() && Date.now() - t0 < timeout) await sleep(100);
-  await sleep(300);
-};
 // 等表格稳定：服务器空闲且表格内容 1.2 秒不再变化（最多 12 秒）
 const waitStable = async (before) => {
   const t0 = Date.now();
@@ -81,11 +74,7 @@ async function search(key, want) {
   const { h, el, btn } = parts();
   if (!el || !btn) throw new Error('没找到搜索框或放大镜');
   const before = sig();
-  el.focus();
-  try { h.value = key; } catch (e) { /* 忽略 */ }
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, key);
-  el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  setVal(el, key);
   btn.focus(); // 焦点离开输入框 → 提交值
   // 提交信号：服务器把值补空格到字段长度；最多等 3 秒，没等到就按老办法等空闲
   if (!(await waitFor(() => el.value !== key && norm(el.value) === norm(key), 3000))) await waitIdle();
@@ -121,7 +110,6 @@ const allText = (root) => {
   }
   return out.join(' | ');
 };
-const isSelected = (tr) => tr.classList.contains('selected-row') || tr.classList.contains('lost-selected-row');
 async function closeDialog(d) {
   const b = deepAll(d).filter((x) => (x.tagName === 'WA-BUTTON' || x.tagName === 'BUTTON') && vis(x))
     .find((x) => /fechar/i.test(txt(x) + ' ' + (x.getAttribute('caption') || '')));
@@ -137,8 +125,8 @@ async function doImport(t) {
   // 1. 选中该行
   let r = rowEl(prev.reg, prev.branch);
   if (!r) { done('失败', '导入前找不到该行', ''); return true; }
-  if (!isSelected(r.tr)) { click1(r.cell); await waitIdle(); r = rowEl(prev.reg, prev.branch); }
-  if (!r || !isSelected(r.tr)) { done('失败', '无法选中该行', ''); return true; }
+  if (!isSel(r.tr)) { click1(r.cell); await waitIdle(); r = rowEl(prev.reg, prev.branch); }
+  if (!r || !isSel(r.tr)) { done('失败', '无法选中该行', ''); return true; }
   // F11 结果弹窗：自身没被挡住、有 Fechar、文字是导入结果（Protheus 可能复用同一个弹窗元素，所以不只认“新出现”的）
   const F11RE = /Importados|existem dependentes/i;
   const f11Dialog = () => leaf().find((x) => !x.hasAttribute('blocked') && /fechar/i.test(allText(x)) && F11RE.test(allText(x)));
@@ -186,7 +174,7 @@ const branchDlg = () => dialogs().filter((d) => {
 const branchSel = (d) => {
   const g = deepAll(d).find((x) => x.tagName === 'WA-TGRID' && vis(x) && heads(x).includes('Code'));
   const ci = heads(g).indexOf('Code');
-  const sel = [...g.shadowRoot.querySelectorAll('tbody tr')].find(isSelected);
+  const sel = trs(g).find(isSel);
   return sel ? txt(sel.children[ci]) : '';
 };
 async function branchSearch(d, code) {
@@ -195,11 +183,7 @@ async function branchSearch(d, code) {
   const btn = h?.querySelector('button.button-image');
   if (!el || !btn) return { ok: false, got: '(Branch 窗口没有搜索框)' };
   if (branchSel(d) === code) return { ok: true, got: code };
-  el.focus();
-  try { h.value = code; } catch (e) { /* 忽略 */ }
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, code);
-  el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  setVal(el, code);
   btn.focus(); // 焦点离开 → 提交值（服务器补空格 = 已提交）
   if (!(await waitFor(() => el.value !== code && el.value.trim() === code, 1500))) await sleep(300);
   btn.click();
@@ -248,12 +232,12 @@ const depGrid = () => deepAll().filter((x) => x.tagName === 'WA-TGRID' && vis(x)
 const depCols = (g) => { const h = heads(g); return { seq: h.findIndex((x) => /^Seq/i.test(x)), name: h.indexOf('Name'), esoc: h.findIndex((x) => /eSoc/i.test(x)),
   dob: h.indexOf('DOB'), kin: h.findIndex((x) => /^Kinship/i.test(x)), it: h.findIndex((x) => /^IT\s*Dep/i.test(x)), fam: h.findIndex((x) => /^Fam\.?\s*Al/i.test(x)),
   disab: h.findIndex((x) => /^Disab/i.test(x)) }; };
-const depRows = (g) => { const c = depCols(g); return [...g.shadowRoot.querySelectorAll('tbody tr')].map((tr) => ({
+const depRows = (g) => { const c = depCols(g); return trs(g).map((tr) => ({
   seq: txt(tr.children[c.seq]), name: txt(tr.children[c.name]), esoc: txt(tr.children[c.esoc]), dob: txt(tr.children[c.dob]),
   kin: txt(tr.children[c.kin]), it: c.it >= 0 ? txt(tr.children[c.it]) : '', fam: txt(tr.children[c.fam]), disab: c.disab >= 0 ? txt(tr.children[c.disab]) : '' }))
   .filter((r) => r.seq && (r.name || r.kin || r.dob)); }; // 跳过末尾只有序号的空白新增行
 const isDisabled = (v) => !!v && !/^(no|n[aã]o|n|2)\b/i.test(v.trim()); // Disab Dep 有值且不是“否”
-const depCell = (g, seq, col) => { const c = depCols(g); return [...g.shadowRoot.querySelectorAll('tbody tr')].find((tr) => txt(tr.children[c.seq]) === seq)?.children[c[col]]; };
+const depCell = (g, seq, col) => { const c = depCols(g); return trs(g).find((tr) => txt(tr.children[c.seq]) === seq)?.children[c[col]]; };
 // Kinship → 字母（表格里显示文字，可能带 "F - " 前缀）
 const kinLetter = (s) => { const m = s.match(/^([CFEPO])\s*-/); if (m) return m[1];
   if (/stepchild/i.test(s)) return 'E'; if (/child/i.test(s)) return 'F'; if (/spouse|partner/i.test(s)) return 'C';
@@ -283,47 +267,29 @@ async function closeEditor(g, ed) {
 async function setEsoc(g, seq, code) {
   const ed = await openEditor(g, seq, 'esoc');
   if (!ed || ed.tagName !== 'INPUT') return false;
-  const host = ed.getRootNode().host;
-  ed.focus();
-  try { if (host) host.value = code; } catch (e) { /* 忽略 */ }
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(ed, code);
-  ed.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  ed.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  setVal(ed, code);
   await closeEditor(g, ed);
   return txt(depCell(g, seq, 'esoc')) === code;
 }
-async function setFam(g, seq, num, label) {
-  const ed = await openEditor(g, seq, 'fam');
+// 下拉框：选第一个文字符合 re 的选项，回读格子文字要符合 ok
+async function setOpt(g, seq, col, re, ok) {
+  const ed = await openEditor(g, seq, col);
   if (!ed || ed.tagName !== 'SELECT') return false;
-  const opt = [...ed.options].find((o) => o.text.trim().startsWith(num + ' '));
+  const opt = [...ed.options].find((o) => re.test(o.text.trim()));
   if (!opt) return false;
   const host = ed.getRootNode().host;
   ed.focus();
   ed.value = opt.value;
   try { if (host) host.value = opt.value; } catch (e) { /* 忽略 */ }
-  ed.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  ed.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  for (const t of ['input', 'change']) ed.dispatchEvent(new Event(t, { bubbles: true, composed: true }));
   await sleep(800);
   await closeEditor(g, ed);
-  return txt(depCell(g, seq, 'fam')) === label;
+  return ok(txt(depCell(g, seq, col)));
 }
-// IT Dep. Type → Not Dependent（下拉框，按文字找选项；页面显示可能拼成 Not Dependant）
+const setFam = (g, seq, num, label) => setOpt(g, seq, 'fam', new RegExp(`^${num} `), (v) => v === label);
+// IT Dep. Type → Not Dependent（页面显示可能拼成 Not Dependant）
 const NOT_DEP = /not\s*depend[ae]nt/i;
-async function setItNotDep(g, seq) {
-  const ed = await openEditor(g, seq, 'it');
-  if (!ed || ed.tagName !== 'SELECT') return false;
-  const opt = [...ed.options].find((o) => NOT_DEP.test(o.text));
-  if (!opt) return false;
-  const host = ed.getRootNode().host;
-  ed.focus();
-  ed.value = opt.value;
-  try { if (host) host.value = opt.value; } catch (e) { /* 忽略 */ }
-  ed.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  ed.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
-  await sleep(800);
-  await closeEditor(g, ed);
-  return NOT_DEP.test(txt(depCell(g, seq, 'it')));
-}
+const setItNotDep = (g, seq) => setOpt(g, seq, 'it', NOT_DEP, (v) => NOT_DEP.test(v));
 // 单元格填写偶尔不生效 → 关掉残留编辑框后再试一次
 async function retryEdit(g, fn) {
   for (let i = 1; i <= 2; i++) {
@@ -343,8 +309,8 @@ async function doMaint(t) {
   // 1. 选中员工行 → Maintenance
   let r = rowEl(prev.reg, prev.branch);
   if (!r) { done('失败', '维护前找不到该行'); return true; }
-  if (!isSelected(r.tr)) { click1(r.cell); await sleep(1200); r = rowEl(prev.reg, prev.branch); }
-  if (!r || !isSelected(r.tr)) { done('失败', '维护前无法选中该行'); return true; }
+  if (!isSel(r.tr)) { click1(r.cell); await sleep(1200); r = rowEl(prev.reg, prev.branch); }
+  if (!r || !isSel(r.tr)) { done('失败', '维护前无法选中该行'); return true; }
   const mb = buttonIn(document, /^maintenance$/i);
   if (!mb) { done('待确认', '没找到 Maintenance 按钮'); return skip(t); }
   click1(inner(mb));
@@ -634,19 +600,6 @@ async function start({ limit = Infinity, from = 0, to = Infinity, rows: only, im
   summary();
 }
 
-function save() {
-  const head = 'Linha,SRA,Filial,Etapa,Resultado,Motivo,Nota,F11,Pagina,Conferidos,Alterados,Pendentes,Nome no sistema,Registration,Branch,C Center des,Filial OK,Detalhe,Hora';
-  const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const lines = TARGETS.map((t) => {
-    const r = results.get(t.row) || { ...t, status: '未处理' };
-    return [t.row, t.name, t.filial, r.stage || '', r.status, r.reason, r.nota, r.f11n ?? '', r.pageN ?? '', r.checkedN ?? '', r.modN ?? '', r.pendN ?? '', r.sysName, r.reg, r.branch, r.cdesc, r.filialOk, r.detail, r.ts].map(esc).join(',');
-  });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + [head, ...lines].join('\r\n')], { type: 'text/csv' }));
-  a.download = 'resultado_dependentes.csv';
-  a.click();
-}
-
 function summary() {
   const counts = {};
   for (const v of results.values()) counts[v.status] = (counts[v.status] || 0) + 1;
@@ -661,6 +614,6 @@ const progress = () => { const fin = TARGETS.map((t) => results.get(t.row)).filt
   fin.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
   return { running: ctl.running, cur: ctl.cur, n: TARGETS.length, done: fin.length, fin: fin.map((r) => r.row), counts, json: json() }; };
 window.__a = window.__run = { ctl, start, stop: () => { ctl.stopping = true; console.log('[run] 收到停止指令，当前这个人做完后停'); },
-  ready: () => !!grid() && !!parts().btn, progress, json, save, summary, results, _recover: recover,
+  ready: () => !!grid() && !!parts().btn, progress, json, summary, results, _recover: recover,
   _maint: doMaint, _target: (row) => TARGETS.find((t) => t.row === row) };   // _x：测试用
 console.log(`[run] 已加载名单 ${TARGETS.length} 人（Excel 第 ${TARGETS[0]?.row} ~ ${TARGETS.at(-1)?.row} 行）`);

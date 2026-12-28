@@ -38,6 +38,11 @@ def detect(xlsx):
     return hit[0] if len(hit) == 1 else None
 
 
+def tier(task, status):
+    """结果分三档（卡片 / 合计的 ✅ ⚠ ❌）。"""
+    return 'ok' if status in task.TIER['ok'] else 'mid' if status in task.TIER['mid'] else 'bad'
+
+
 from tasks.afastamento import task as afastamento  # noqa: E402
 from tasks.dependentes import task as dependentes  # noqa: E402
 from tasks.rescisao import task as rescisao  # noqa: E402

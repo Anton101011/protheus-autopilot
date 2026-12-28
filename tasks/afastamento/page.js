@@ -20,7 +20,7 @@ const popup = () => leaf().find((d) => !d.hasAttribute('blocked') && !deepAll(d)
 // ---------- 主页面 main page ----------
 const mainGrid = () => deepAll().filter((x) => x.tagName === 'WA-TGRID' && vis(x)).find((g) => { const h = heads(g); return h.includes('Registration') && h.includes('Name'); });
 const mainRows = () => { const g = mainGrid(); if (!g) return []; const h = heads(g);
-  return [...g.shadowRoot.querySelectorAll('tbody tr')].map((tr) => {
+  return trs(g).map((tr) => {
     const st = [...tr.querySelectorAll('[style*="url"]'), ...tr.querySelectorAll('img')].map((e) => (e.getAttribute('style') || '') + ' ' + (e.getAttribute('src') || '')).join(' ');
     return { tr, reg: txt(tr.children[h.indexOf('Registration')]), branch: txt(tr.children[h.indexOf('Branch')]), name: txt(tr.children[h.indexOf('Name')]),
       legend: (st.match(/([\w-]+)\.(png|gif|svg)/i) || [])[1] || '' };
@@ -48,11 +48,7 @@ async function search(reg) {
     const { h, el, btn } = searchParts();
     if (!el || !btn) throw new Stop(T('没找到搜索框或放大镜（是不是在 Leave File 主页面？）', 'Search box not found (are you on the Leave File main page?)', 'Campo de pesquisa não encontrado (está na tela principal do Leave File?)'));
     if (!/Registration|Matr/i.test(el.placeholder)) throw new Stop(T(`搜索框现在按「${el.placeholder}」搜，请点搜索框左边 ||| 改成 Registration`, `Search box is set to "${el.placeholder}"; click ||| at its left and choose Registration`, `A pesquisa está por "${el.placeholder}"; clique em ||| à esquerda e escolha Registration/Matrícula`));
-    el.focus();
-    try { h.value = reg; } catch (e) { /* ignore */ }
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, reg);
-    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    setVal(el, reg);
     btn.focus();
     await waitFor(() => el.value !== reg && norm(el.value) === reg, 3000);
     await sleep(300);
@@ -70,10 +66,10 @@ const isOld = (lg) => /pink|violet|violeta|roxo|purple|lilas/i.test(lg);
 // ---------- 维护页 maintenance grid ----------
 const mGrid = () => deepAll().filter((x) => /^WA-(TGRID|TGETDADOS)$/.test(x.tagName) && vis(x)).find((g) => heads(g).includes('Absence Code'));
 const col = (name) => heads(mGrid()).indexOf(name);
-const mRows = () => [...mGrid().shadowRoot.querySelectorAll('tbody tr')].filter((tr) => /^\d{3}$/.test(txt(tr.children[col('Sequence')])));
+const mRows = () => trs(mGrid()).filter((tr) => /^\d{3}$/.test(txt(tr.children[col('Sequence')])));
 // 没有任何记录的员工：维护页只有一行空白行（Sequence 空）→ 用 NEW 指代这一行；填写后系统可能给它编号，那时它是表里唯一的一行
 const NEW = '(new)';
-const allRows = () => [...mGrid().shadowRoot.querySelectorAll('tbody tr')].filter((tr) => tr.children[col('Sequence')] && tr.children[col('Absence Code')]);
+const allRows = () => trs(mGrid()).filter((tr) => tr.children[col('Sequence')] && tr.children[col('Absence Code')]);
 const newRow = () => { const rs = allRows(); return rs.find((tr) => !txt(tr.children[col('Sequence')])) || (rs.length === 1 ? rs[0] : undefined); };
 // 同一个编号可能有两份 DOM 行（一份是隐藏的旧行）→ 优先用看得见的那行
 const cellOf = (seq, name) => { if (seq === NEW) return newRow()?.children[col(name)];
@@ -107,14 +103,9 @@ async function openEditor(seq, name) {
 }
 // v = 输入框显示值；hv = 组件内部值（日期组件内部是 DD/MM/YYYY，显示是 MM/DD/YYYY）
 async function typeInto(ed, v, hv = v) {
-  ed.focus();
-  const host = ed.getRootNode().host;
-  try { if (host && hv !== null) host.value = hv; } catch (e) { /* ignore */ }
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(ed, v);
-  ed.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  ed.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  setVal(ed, v, hv);
   await sleep(200);
-  L(`  ${v} → input「${ed.value}」/ component「${host?.value ?? '-'}」→ Enter`);
+  L(`  ${v} → input「${ed.value}」/ component「${ed.getRootNode().host?.value ?? '-'}」→ Enter`);
   key(ed, 'Enter');
 }
 // 数字格：只有组件自己的 selectAll + insertKey 能写进去
@@ -147,7 +138,7 @@ const noPopup = async () => false;
 // 关账期间提示 closed period → Yes
 const closedYes = async (p) => {
   if (!/closed period/i.test(dlgText(p))) return false;
-  const b = deepAll(p).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^(yes|sim)$/i.test(cap(x) || txt(x)));
+  const b = buttonIn(p, /^(yes|sim)$/i);
   if (!b) return false;
   L(T('关账期间提示 → 点 Yes', 'closed period warning → Yes', 'aviso de período fechado → Sim'));
   click1(inner(b));
@@ -160,14 +151,14 @@ const isIcd = (x) => x.tagName === 'WA-TGRID' && vis(x) && heads(x).some((h) => 
 const icdDlg = () => dialogs().filter((d) => deepAll(d).some(isIcd)).sort((a, b) => deepAll(a).length - deepAll(b).length)[0];
 const icdGrid = (d) => deepAll(d).find(isIcd);
 const icdRows = (d) => { const g = icdGrid(d); if (!g) return []; const ci = heads(g).findIndex((h) => /^I\.?C\.?D\.?$/i.test(h));
-  return [...g.shadowRoot.querySelectorAll('tbody tr')].filter((tr) => vis(tr) && txt(tr.children[ci]))
+  return trs(g).filter((tr) => vis(tr) && txt(tr.children[ci]))
     .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-    .map((tr) => ({ tr, code: txt(tr.children[ci]), sel: tr.classList.contains('selected-row') || tr.classList.contains('lost-selected-row') })); };
+    .map((tr) => ({ tr, code: txt(tr.children[ci]), sel: isSel(tr) })); };
 // 关掉 ICD 窗口（Cancel/Close 按钮 → 右上角 × → Esc）
 async function closeIcd() {
   for (let i = 0; i < 3 && icdDlg(); i++) {
     const d = icdDlg();
-    const b = deepAll(d).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^(cancel|cancelar|close|fechar|sair)$/i.test(cap(x) || txt(x)))
+    const b = buttonIn(d, /^(cancel|cancelar|close|fechar|sair)$/i)
       || deepAll(d).filter((x) => vis(x) && (/^[×✕xX]$/.test(txt(x)) || /close|fechar/i.test(x.getAttribute?.('aria-label') || '') || /(^|\s)(close|btn-close)(\s|$)/i.test(x.className?.baseVal ?? x.className ?? ''))).pop();
     if (b) click1(inner(b)); else { const t = deepAll(d).find((x) => x.tagName === 'INPUT' && vis(x)) || d; key(t, 'Escape'); }
     if (await waitFor(() => !icdDlg(), 4000)) break;
@@ -193,7 +184,7 @@ async function setCid(seq, cid) {
     const got = await waitFor(() => { if (popup()) return 'popup'; const v = cellTxt(seq, 'Int.Cod.Des.'); return key3(v).startsWith(want) ? v : null; }, 8000);
     if (got === 'popup' || !got) {
       const p = popup();
-      if (p) { const b = deepAll(p).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^(close|fechar|ok)$/i.test(cap(x) || txt(x))); if (b) { click1(inner(b)); await waitFor(() => !popup(), 6000); } }
+      if (p) { const b = buttonIn(p, /^(close|fechar|ok)$/i); if (b) { click1(inner(b)); await waitFor(() => !popup(), 6000); } }
       throw new Stop(T(`CID ${cid} 直接输入也没成功`, `typing CID ${cid} directly did not work either`, `digitar o CID ${cid} direto também não funcionou`) + (p ? ': ' + dlgText(p) : ''));
     }
     await sleep(500);
@@ -236,11 +227,7 @@ async function setCidIcd(seq, cid) {
   const hit = () => { const rs = icdRows(d), ok = (r) => r && key3(r.code).startsWith(want); return ok(rs[0]) ? rs[0] : rs.find((r) => r.sel && ok(r)); };
   for (let i = 1; i <= 3; i++) {
     await mIdle(); await waitFor(() => !dialogOf(sel)?.hasAttribute('blocked'), 8000);
-    sel.focus();
-    try { sh.value = q; } catch (e) { /* ignore */ }
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(sel, q);
-    sel.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-    sel.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    setVal(sel, q);
     // 让输入框失去焦点，Protheus 才收下这个值；再点放大镜
     sel.dispatchEvent(new FocusEvent('blur', { composed: true })); sel.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
     if (sbtn) { sbtn.focus(); await sleep(1200); click1(sbtn); } else { await sleep(800); key(sel, 'Enter'); }
@@ -255,7 +242,7 @@ async function setCidIcd(seq, cid) {
   if (!first) throw new Stop(T(`ICD 里搜不到 ${cid}（第一行是「${rs[0]?.code || '空'}」），没点 OK`, `${cid} not found in ICD (first row "${rs[0]?.code || ''}"), OK not clicked`, `${cid} não encontrado na ICD (primeira linha "${rs[0]?.code || ''}"), OK não clicado`));
   if (!first.sel) { click1(first.tr.children[0]); await sleep(800); }
   L(T(`  ICD 选第一行：${first.code}`, `  ICD first row: ${first.code}`, `  ICD primeira linha: ${first.code}`));
-  const ok = deepAll(d).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^ok$/i.test(cap(x) || txt(x)));
+  const ok = buttonIn(d, /^ok$/i);
   if (!ok) throw new Stop(T('ICD 窗口里没找到 OK 按钮', 'no OK button in ICD window', 'botão OK não encontrado na ICD'));
   click1(inner(ok));
   if (!(await waitFor(() => !icdDlg(), 8000))) throw new Stop(T('点 OK 后 ICD 窗口没关', 'ICD window did not close after OK', 'a ICD não fechou após OK'));
@@ -285,7 +272,7 @@ async function bailOut() {
       if (icdDlg()) await closeIcd();
       const p = popup();
       if (p) {
-        const t = dlgText(p), bs = deepAll(p).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)), by = (re) => bs.find((x) => re.test(cap(x) || txt(x)));
+        const t = dlgText(p), by = (re) => buttonIn(p, re);
         L(T('  弹窗：', '  popup: ', '  janela: ') + t);
         // 问「不保存退出/放弃修改？」→ Yes；问「要保存吗？」→ No；其他提示 → Close/OK
         // 「There are changes not saved in the form!」→ Exit page（绝不点 Save / Continue editing）
@@ -373,7 +360,7 @@ async function run(d) {
       return ['fail', e.message + (P.confirmed ? T('（点过 Confirm，可能已保存，请检查）', ' (Confirm was clicked, may be saved: check)', ' (Confirm foi clicado, pode ter salvo: verifique)') : T('（没保存）', ' (not saved)', ' (não salvo)'))];
     }
     L(T('  系统提示：这段日期已有请假记录 → 关提示、不保存关维护页，跳过这条', '  system: another leave already covers these dates → close the message, close without saving, skip', '  sistema: já existe afastamento nessas datas → fechar a mensagem, sair sem salvar, pular'));
-    const b = deepAll(p).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^(close|fechar|ok)$/i.test(cap(x) || txt(x)));
+    const b = buttonIn(p, /^(close|fechar|ok)$/i);
     if (!b) throw e;
     click1(inner(b)); await waitFor(() => !popup(), 6000); await sleep(800); await mIdle();
     await closeMaint(); P.phase = 'main';
@@ -439,7 +426,7 @@ async function run0(d) {
       await sleep(500);
       if (/success record|registro alterado|sucesso/i.test(dlgText(p))) {
         saved = true;
-        const b = deepAll(p).filter((x) => x.tagName === 'WA-BUTTON' && vis(x)).find((x) => /^(close|fechar)$/i.test(cap(x) || txt(x)));
+        const b = buttonIn(p, /^(close|fechar)$/i);
         if (!b) throw new Stop(T('保存成功提示里没找到 Close 按钮', 'no Close button in the success message', 'botão Close não encontrado na mensagem de sucesso'));
         click1(inner(b)); await waitFor(() => !popup(), 8000); await sleep(800);
         continue;

@@ -15,7 +15,7 @@ STORE = 'dep_results'
 COLS = {'Etapa': 'stage', 'Resultado': 'status', 'Motivo': 'reason', 'Nota': 'nota', 'F11': 'f11n', 'Pagina': 'pageN',
         'Conferidos': 'checkedN', 'Alterados': 'modN', 'Pendentes': 'pendN', 'Nome no sistema': 'sysName', 'Registration': 'reg',
         'Branch': 'branch', 'C Center des': 'cdesc', 'Filial OK': 'filialOk', 'Detalhe': 'detail', 'Hora': 'ts'}
-GOOD, MID = {'成功'}, {'待人工确认', '待确认'}
+TIER = {'ok': {'成功', '无需处理'}, 'mid': {'待人工确认', '待确认'}}
 
 
 def _cell(v):
@@ -113,6 +113,3 @@ def writeback(xlsx, chunks, mode, lang, out):
         counts[r] = counts.get(r, 0) + 1
     return counts
 
-
-def tier(status):
-    return 'ok' if status in GOOD else 'mid' if status in MID else 'bad'

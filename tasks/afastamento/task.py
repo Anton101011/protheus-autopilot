@@ -50,3 +50,4 @@ def parse(chunks):
 def writeback(xlsx, chunks, mode, lang, out):
     from tasks.afastamento import core
     return core.writeback(xlsx, chunks, lang, out)[1]
+TIER = {'ok': {'ok', 'exists'}, 'mid': {'overlap', 'diff', 'notfound'}}   # 其余 = ❌
