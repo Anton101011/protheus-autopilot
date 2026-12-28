@@ -16,8 +16,8 @@ KB = ROOT / 'tasks'   # 每个流程一份 tasks/<id>/kb.md（中 / 英 / 葡）
 
 
 def kb_text(tid=None):
-    """当前流程的知识库（没选流程时：全部流程）。"""
-    fs = [KB / tid / 'kb.md'] if tid else sorted(KB.glob('*/kb.md'))
+    """知识库 = 手册：通用部分 + 当前流程（没选流程时：全部流程），三种语言都放进去。"""
+    fs = sorted((ROOT / 'manual').glob('intro.*.md')) + sorted(KB.glob(f"{tid or '*'}/kb.*.md"))
     return '\n\n'.join(f.read_text(encoding='utf-8') for f in fs)
 # 名字 → (接口, base URL, 默认模型)；模型名在设置里可改
 PROVIDERS = {
@@ -40,10 +40,10 @@ class AIError(Exception):
 
 # ---------- 切片 + 检索 ----------
 def chunks(text, size=800):
-    """按 ## 标题切；一段太长再按空行切，每片 ≤ size 字（带上标题）。"""
+    """按 ## / ### 标题切；一段太长再按空行切，每片 ≤ size 字（带上标题）。"""
     out = []
-    for sec in re.split(r'\n(?=## )', text):
-        head = sec.split('\n', 1)[0] if sec.startswith('## ') else ''
+    for sec in re.split(r'\n(?=###? )', text):
+        head = sec.split('\n', 1)[0] if sec.startswith('##') else ''
         cur = ''
         for para in re.split(r'\n\s*\n', sec):
             for i in range(0, len(para), size - 20):

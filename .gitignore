@@ -8,3 +8,4 @@ __pycache__/
 session.json
 .superpowers/
 node_modules/
+manual/out/
