@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>common</title>
+<script>
+class WaButton extends HTMLElement { connectedCallback() { if (this.shadowRoot) return;
+  const s = this.attachShadow({ mode: 'open' }); const b = document.createElement('button'); b.textContent = this.getAttribute('caption');
+  b.onclick = () => (window.clicks = window.clicks || []).push(this.getAttribute('caption')); s.append(b); } }
+class WaDialog extends HTMLElement { connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>'; } }
+customElements.define('wa-button', WaButton); customElements.define('wa-dialog', WaDialog);
+</script>
+<body>
+<wa-dialog id="main" style="display:block;width:600px;height:400px">
+  <wa-dialog id="pop" style="display:block;width:200px;height:100px"><span>Hello popup</span>
+    <wa-button caption="Confirm" style="display:inline-block;width:60px;height:20px"></wa-button>
+    <wa-button caption="Cancel" style="display:inline-block;width:60px;height:20px"></wa-button></wa-dialog>
+  <wa-button caption="Hidden" style="display:none"></wa-button>
+</wa-dialog>
+</body>
