@@ -124,3 +124,17 @@ def test_pywebview_sees_only_methods(api):
     assert names and all(inspect.ismethod(getattr(api, n)) for n in names), [n for n in names if not inspect.ismethod(getattr(api, n))]
     assert {'state', 'act', 'ask', 'dashboard', 'prompt_modules'} <= set(names) and 'hist' not in names
     assert 'get_functions' in inspect.getsource(util.inject_pywebview)       # 这个保护依赖 pywebview 用 dir() 找接口
+
+
+def test_history_names_masked_even_when_list_not_loaded(api, monkeypatch):
+    # 历史页把以前运行的每行结果（家属的 key 就是姓名）、以前的 AI 回答发给 AI：这些名字现在没有载入，也必须打码
+    sent = []
+    monkeypatch.setattr(ai, 'ask', lambda cfg, q, ctx, lang, hist=(), system=None: sent.append((q, ctx)) or 'ok [D1]')
+    api.cfg['ai'] = {'provider': 'OpenAI', 'model': 'm', 'key': ai.protect('k')}
+    api.hist.save_run('dependentes', 'old.xlsx', 'run', '2026-11-01 09:00:00', '2026-11-01 10:00:00',
+                      [(2, 'JOANA FICTICIA SOUZA', '待人工确认', 'mid', 'Kinship 为空')])
+    rows = api.history_q({'kind': 'results', 'run': api.history_q({'kind': 'runs'})[0]['id']})
+    view = {'name': 'history', 'tab': 'runs', 'rows': rows + [{'q': '为什么 Joana Ficticia Souza 待确认', 'a': '…'}]}
+    api.ask(view, '这次运行哪些人待人工确认', 'dashboard')
+    q, ctx = sent[-1]
+    assert 'JOANA' not in (q + ctx).upper() and 'P#' in ctx

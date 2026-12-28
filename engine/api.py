@@ -4,6 +4,7 @@ import base64
 import ctypes
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -308,12 +309,24 @@ class Api:
         return {m: {'quick': v['quick'], 'system': self.hist.prompt(m, 'system') or v['system']} for m, v in PROMPTS.items()}
 
     # ---------- AI ----------
-    def masker(self):
-        names = set()
+    def masker(self, view=None):
+        """要打码的姓名 = 现在载入的名单 + 历史库里出现过的 + 当前页面数据里像姓名的字段（历史页会带以前运行的人）。"""
+        names = set(self.hist.names())
         for j in self.jobs.values():
             for d in (j.data if isinstance(j, Job) else (j.state_ or {}).get('people', [])) or []:
                 names |= {str(d[k]) for k in ('name', 'nome') if d.get(k)}
-        return Masker(names)
+
+        def walk(x, top=False):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k in ('key', 'name', 'nome', 'first') and not (top and k == 'name') and isinstance(v, str) and re.search('[A-Za-z]{2}', v):
+                        names.add(re.sub(r'^\d+\s*', '', v))     # first = "910000 ANA …"：去掉前面的工号
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+        walk(view or {}, top=True)                       # 顶层的 name 是页面名（history / dependentes），不是人名
+        return Masker({n for n in names if n.strip()})
 
     def rows_for(self, tid, q):
         j = self.jobs.get(tid)
@@ -334,7 +347,7 @@ class Api:
             return {'blocked': True, 'answer': '', 'sources': []}
         ctx, src = brain.context(q, view, rows)
         cfg = dict(self.cfg['ai'], key=ai.unprotect(self.cfg['ai'].get('key', '')))
-        m = self.masker()
+        m = self.masker(view)
         extra = draft if draft is not None else self.prompts('get', {'module': module if module in PROMPTS else 'general'})['system']
         try:
             hist = [(m.mask(a), m.mask(b)) for a, b in self.chat[-4:]]

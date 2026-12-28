@@ -58,6 +58,10 @@ class History:
     def results(self, run):
         return self._all('select * from results where run=? order by row', run)
 
+    def names(self):
+        """以前运行里出现过的姓名（key 里有字母的）：发给 AI 之前一起打码。"""
+        return {r['key'] for r in self._all("select distinct key from results where key glob '*[A-Za-z]*'")}
+
     def search(self, key):
         return self._all('select r.*, runs.task, runs.xlsx, runs.started from results r join runs on runs.id=r.run where r.key=? or r.detail like ? '
                          'order by runs.started desc limit 200', key, f'%{key}%')
