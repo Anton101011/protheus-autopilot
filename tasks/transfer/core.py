@@ -129,7 +129,8 @@ def _common(cfg, lang):
             .replace('/*__CFG__*/{}', json.dumps(cfg, ensure_ascii=False, indent=1)))
 
 
-def run_script(g, grp, skip=(), cfg=None, lang='pt'):
+def run_script(g, grp, skip=(), cfg=None, lang='pt', auto=True):
+    """auto=False：不带末尾的 await __run.start（桌面工具自己调用）。"""
     cfg = settings._fix(cfg or settings.DEFAULT)
     errs = settings.validate(cfg)
     if errs:
@@ -140,7 +141,7 @@ def run_script(g, grp, skip=(), cfg=None, lang='pt'):
             f" — 生成于 {datetime.now():%Y-%m-%d %H:%M}\n")
     tick = _t('tick_template.js').replace('/*__LIST__*/{}', json.dumps(lst, ensure_ascii=False)).replace('/*__GROUP__*/0', str(g))
     fill = _t('fill_template.js').replace('/*__MAP__*/{}', json.dumps(mp, ensure_ascii=False))
-    auto = f"\nawait __run.start({{ skip: {json.dumps(list(skip))} }});\n"
+    auto = f"\nawait __run.start({{ skip: {json.dumps(list(skip))} }});\n" if auto else '\n'
     return head + '\n'.join([_common(cfg, lang), tick, _t('go.js'), fill, _t('autoyes.js'), _t('submit.js'), _t('run.js')]) + auto
 
 
