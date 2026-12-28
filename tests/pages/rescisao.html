@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>fake Supplemental Termination in Batches</title>
+<style>wa-tgrid,wa-button{display:block;min-width:60px;min-height:20px;margin:4px;border:1px solid #ccc}</style>
+<script>
+// 假页面：虚拟滚动表格（一屏 8 行，PageDown/PageUp 翻页），先单击选中再双击才勾；Calculate 按钮记点击
+window.clicks = [];
+const ALL = [];
+for (let i = 0; i < 30; i++) ALL.push({ reg: String(100100 + i * 3).padStart(6, '0'), name: 'TESTE ' + i, branch: i % 2 ? '0102' : '0101', on: false });
+ALL[5].on = true; ALL[20].on = true;           // 原本已勾的两个（第 20 个不在名单里，不能被取消）
+let pos = 0, sel = -1;
+customElements.define('wa-button', class extends HTMLElement { connectedCallback() { if (this.shadowRoot) return;
+  this.attachShadow({ mode: 'open' }).innerHTML = `<button>${this.getAttribute('caption')}</button>`;
+  this.addEventListener('click', () => clicks.push(this.getAttribute('caption'))); } });
+customElements.define('wa-tgrid', class extends HTMLElement { connectedCallback() { if (this.shadowRoot) return;
+  const r = this.attachShadow({ mode: 'open' });
+  r.innerHTML = '<table><thead><tr><th></th><th>Branch</th><th>Registration</th><th>Name</th></tr></thead><tbody></tbody></table><div class="horizontal-scroll" tabindex="0"></div>';
+  r.querySelector('.horizontal-scroll').addEventListener('keydown', (e) => { if (e.key === 'PageDown') pos = Math.min(pos + 8, ALL.length - 8);
+    if (e.key === 'PageUp') pos = Math.max(pos - 8, 0); draw(); });
+  draw(); } });
+function draw() {
+  const g = document.querySelector('wa-tgrid'), tb = g.shadowRoot.querySelector('tbody');
+  tb.innerHTML = '';
+  ALL.slice(pos, pos + 8).forEach((p, j) => { const i = pos + j, tr = document.createElement('tr');
+    tr.className = i === sel ? 'selected-row' : '';
+    tr.innerHTML = `<td><div class="image-cell" style="background-image:url(${p.on ? 'lbok_mdi.png' : 'lbno_mdi.png'})"></div></td><td>${p.branch}</td><td>${p.reg}</td><td>${p.name}</td>`;
+    tr.addEventListener('click', () => { sel = i; draw(); });
+    tr.addEventListener('dblclick', () => { if (sel === i) { p.on = !p.on; window.toggles = (window.toggles || 0) + 1; draw(); } });
+    tb.append(tr); });
+}
+window.state = () => ALL.filter((p) => p.on).map((p) => p.reg);
+</script>
+<body><wa-tgrid></wa-tgrid><wa-button caption="Calculate"></wa-button></body>
