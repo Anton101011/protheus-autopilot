@@ -1,10 +1,8 @@
 """验收截图（设计 §9.2），全部假数据 → docs/acceptance/img/。
-  python -m tests.shots            生成全部截图（界面 3 语言 × 8 种状态、假页面、结果 Excel、自检）
+  python -m tests.shots            生成全部截图（网页界面 3 语言 × 11 个画面、假页面、结果 Excel、自检）
   python -m tests.shots --check    缺图或图小于 10 KB → 退出码 1
   python -m tests.shots --exe dist/ProtheusAutopilot.exe   只补 exe 自检截图"""
-import importlib.util
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -16,128 +14,46 @@ ROOT = Path(__file__).resolve().parents[1]
 IMG = ROOT / 'docs' / 'acceptance' / 'img'
 G = ROOT / 'tests' / 'golden'
 LANGS = ['zh', 'pt', 'en']
-UI = ['empty', 'detected', 'running', 'stalled', 'transfer', 'done', 'ai', 'settings']
 PAGES = ['page_afastamento', 'page_dependentes', 'page_rescisao']
 XL = ['excel_afastamento', 'excel_dependentes', 'excel_rescisao', 'excel_transfer']
-EXPECTED = [f'ui_{lang}_{s}.png' for lang in LANGS for s in UI] + [f'{x}.png' for x in PAGES + XL] + ['selftest.png']
+EXPECTED = [f'ui_{lang}_{s}.png' for lang in ('zh', 'pt', 'en') for s in ('empty', 'running', 'stalled', 'done', 'transfer', 'transfer_top', 'dashboard', 'history', 'prompts', 'ai', 'settings')] + [f'{x}.png' for x in PAGES + XL] + ['selftest.png', 'exe_window.png']
 FONT = 'C:/Windows/Fonts/msyh.ttc'
 
 
-class FakeWorker:
-    """假窗口：只给界面看状态和进度，不开浏览器。"""
-    def __init__(self, state, prog):
-        self.state, self.prog, self.armed, self.paused, self.tab, self.page_url, self.log = state, prog, True, False, object(), None, []
-
-    def __getattr__(self, name):          # pause / go / resume / stop / hide / show / reopen …：什么都不做
-        return lambda *a, **k: True
-
-
-def fake_dep_xlsx(path, n=96):
-    import openpyxl
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.append(['SRA', 'Filial', 'Data Admissão'])
-    for i in range(n):
-        ws.append([f'PESSOA TESTE {i + 1:03d}', f'01{i % 7:02d}', ''])
-    wb.save(path)
-    return path
+SHOTS = {   # 名字 → (假数据场景, 页面, 打开后做什么)
+    'empty': ('empty', 'afastamento', None),
+    'running': ('running', 'dependentes', None),
+    'stalled': ('stalled', 'dependentes', None),
+    'done': ('done', 'dependentes', None),
+    'transfer': ('transfer_filter', 'transfer', None),
+    'transfer_top': ('transfer_top', 'transfer', None),
+    'dashboard': ('empty', 'dashboard', 'ui.wait(\'document.querySelectorAll(".chart canvas").length === 4\')'),
+    'history': ('empty', 'history', None),
+    'prompts': ('empty', 'prompts', None),
+    'ai': ('running', 'dependentes', 'ui.click("#fab"); ui.click("#quick button"); ui.wait(\'document.querySelector("#chat .src")\')'),
+    'settings': ('empty', 'afastamento', 'ui.click("#btn-settings"); ui.click(\'dialog[open] [data-tab="transfer"]\')'),
+}
 
 
-def grab(w, name):
-    from PIL import ImageGrab
-    w.update()
-    time.sleep(0.5)
-    w.update()
-    x, y = w.winfo_rootx(), w.winfo_rooty()
-    ImageGrab.grab((x, y, x + w.winfo_width(), y + w.winfo_height()), all_screens=True).save(IMG / name)
-
-
-def ui_shots(tmp):
-    os.environ['PA_APPDIR'] = str(tmp / 'appdir')
+def ui_shots():
+    """网页界面截图：无界面 Chrome + tests/ui_fake.js（假数据），和真实窗口同一套 HTML/CSS/JS。"""
+    import base64
+    from engine import cdp
+    from tests.test_web_ui import BR, UI
+    t = cdp.Tab.launch(next(iter(BR.values())), cdp.free_port(), tempfile.mkdtemp(), headless=True)
     try:
-        from ctypes import windll
-        windll.shcore.SetProcessDpiAwareness(1)
-    except Exception:
-        pass
-    spec = importlib.util.spec_from_file_location('pa_app', ROOT / 'app.pyw')
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    m.DESK = tmp
-    import ttkbootstrap as tb
-    from engine.queue import Queue
-    from tests.transfer.fixtures import make_xlsx
-    dep = fake_dep_xlsx(tmp / 'Dependentes_dezembro.xlsx')
-    trx = make_xlsx(tmp / 'Transferencias_lote.xlsx', 46)
-    root = tb.Window(themename='bootstrap-light')
-    root.geometry('1320x860+0+0')
-    root.attributes('-topmost', True)
-    for lang in LANGS:
-        a = m.App(root)
-        a.cfg['lang'] = lang
-        a.task = a.data = None
-        a.cfg['xlsx'] = ''
-        a.build()
-        grab(root, f'ui_{lang}_empty.png')
-        a.load(str(dep))
-        a.build()
-        grab(root, f'ui_{lang}_detected.png')
-        rows = [d['row'] for d in a.data]
-        a.queue = Queue(m.units(a.data), 5)
-        a.parts = [{'k': k, 'rows': rows, 'ns': f'_w{k}', 'path': '', 'mode': 'run', 'res': None, 'fin': []} for k in range(1, 5)]
-
-        def feed(states, frac):
-            a.workers = {}
-            for k, st in enumerate(states, 1):
-                mine = rows[k - 1::4]
-                fin = mine[:int(len(mine) * frac)]
-                ok = len(fin) - len(fin) // 6 - (1 if k == 3 else 0)
-                counts = {'成功': max(0, ok - 2), '无需处理': 2, '待人工确认': len(fin) // 6, '失败': 1 if k == 3 else 0}
-                a.workers[k] = FakeWorker(st, {'json': json.dumps({'results': {}}), 'fin': fin, 'counts': counts,
-                                               'cur': mine[len(fin)] if len(fin) < len(mine) else None})
-            a.rt = {'all': (time.time() - 1260, 0)}
-            a.build()
-            a.refresh()
-        feed(['running'] * 4, 0.55)
-        grab(root, f'ui_{lang}_running.png')
-        feed(['running', 'stalled', 'running', 'paused'], 0.7)
-        grab(root, f'ui_{lang}_stalled.png')
-        feed(['done'] * 4, 1.0)
-        a.queue = Queue([], 5)
-        a.last = (str(tmp / 'Dependentes_dezembro_resultado.xlsx'), '成功 70 · 无需处理 8 · 待人工确认 14 · 失败 4')
-        a.build()
-        a.refresh()
-        grab(root, f'ui_{lang}_done.png')
-        a.ai_open = True
-        q = a.t('ai_q')[2]
-        ans = {'zh': '第 37 行是「待人工确认」：孩子的 Fam.Al 是 No Age Limit（需要残障证明），工具按规则不改，请 RH 核对证明后手动处理。',
-               'pt': 'A linha 37 está em "Verificação manual": o filho tem Fam.Al = No Age Limit (exige comprovante de deficiência); '
-                     'a ferramenta não altera; o RH confere o comprovante e trata à mão.',
-               'en': 'Row 37 is "manual check": the child has Fam.Al = No Age Limit (needs proof of disability); the tool does not change it; '
-                     'HR checks the proof and handles it by hand.'}[lang]
-        a.chat = [('me', q), ('ai', ans + '\n(demo: fake AI provider)')]
-        a.build()
-        a.refresh()
-        grab(root, f'ui_{lang}_ai.png')
-        a.ai_open = False
-        a.settings()
-        top = [w for w in root.winfo_children() if isinstance(w, tb.Toplevel)][-1]
-        top.geometry('+60+60')
-        top.attributes('-topmost', True)
-        top.lift()
-        top.update()
-        grab(top, f'ui_{lang}_settings.png')
-        top.destroy()
-        for w in a.workers.values():
-            w.state = 'done'
-        a.parts, a.workers, a.last, a.queue = [], {}, None, None
-        a.load(str(trx))
-        a.build()
-        a.tp.tree.selection_set('1')
-        a.tp.show_info(**{**a.tp_cache[3], 'work': r'C:\Users\colega\Desktop\Transfer_Transferencias_lote'})  # 截图里不出现本机用户名
-        a.tp.msg.configure(text=a.tp.t('m_run_ok').format(g=1, sk='', t='10:42:07'))
-        grab(root, f'ui_{lang}_transfer.png')
-        a.task = None
-    root.destroy()
+        t.send('Page.enable')
+        t.send('Emulation.setDeviceMetricsOverride', width=1360, height=880, deviceScaleFactor=1, mobile=False)
+        ui = UI(t)
+        for lang in LANGS:
+            for name, (scn, view, then) in SHOTS.items():
+                ui.open(scn, lang, view)
+                if then:
+                    exec(then, {'ui': ui})
+                time.sleep(0.8)
+                (IMG / f'ui_{lang}_{name}.png').write_bytes(base64.b64decode(t.send('Page.captureScreenshot', format='png')['data']))
+    finally:
+        t.close()
 
 
 def page_shots():
@@ -257,7 +173,7 @@ def selftest_shot(exe=None):
     """exe（或源码）--selftest 的结果画成图。"""
     from PIL import Image, ImageDraw, ImageFont
     out = Path(tempfile.mkdtemp())
-    cmd = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / 'app.pyw')]
+    cmd = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / 'app.py')]
     import openpyxl
     from tests.transfer.fixtures import make_xlsx
     wb = openpyxl.Workbook()
@@ -296,7 +212,7 @@ if __name__ == '__main__':
     th = threading.Thread(target=page_shots)     # 浏览器截图和界面截图同时做
     th.start()
     excel_shots(tmp)
-    ui_shots(tmp)
+    ui_shots()
     th.join()
     selftest_shot()
     sys.exit(0 if check() else 1)

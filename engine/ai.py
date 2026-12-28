@@ -37,6 +37,7 @@ PROVIDERS = {
     'OpenAI 兼容（自定义）': ('openai', '', ''),
 }
 STOP = set('的了吗呢吧啊么怎办什为何这那是在我你他请能会要')
+ZSTOP = {'今天', '昨天', '明天', '现在', '一下'}   # 太常见的中文词：不能当成「问的是这个工具」的证据
 LSTOP = set('a an the of to in on at is are be do does did i me my we you it this that what why how when which who for with and or not can will '
             'about write tell give o os as um uma de da do das dos em no na e é que por para com se eu me qual quando como onde porque'.split())   # 虚词：不参与检索
 LANG_NAME = {'zh': '简体中文', 'en': 'English', 'pt': 'português do Brasil'}
@@ -84,7 +85,7 @@ def tokens(s):
     s = ''.join(c for c in s if not unicodedata.combining(c))
     out = [w[:6] for w in re.findall(r'[a-z0-9]+(?:\.[0-9]+)?', s)]
     for run in re.findall(r'[一-鿿]+', s):
-        out += [g for g in (run[i:i + 2] for i in range(len(run) - 1)) if not set(g) & STOP] or [run]
+        out += [g for g in (run[i:i + 2] for i in range(len(run) - 1)) if not set(g) & STOP and g not in ZSTOP] or [run]
     return out
 
 

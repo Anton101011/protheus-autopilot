@@ -1,130 +1,128 @@
-# 验收报告 · Protheus 自动驾驶 v1.0
+# 验收报告 · Protheus 自动驾驶 v2（网页界面）
 
-日期 2026-12-28。所有截图和测试都用**假数据**（姓名 `TESTE` / `FULANO` / `PESSOA`，工号 9xxxxx / 1001xx），没有真实员工、CPF 或 Protheus 网址。
-重新生成：`python -m tests.shots`（截图）· `python -m tests.shots --check`（检查截图齐全）· `python -m pytest -q`（回归测试）。
+日期 2026-12-28。截图和测试都用**假数据**（姓名 `TESTE` / `DEMO` / `PESSOA`，工号 9xxxxx / 1001xx），里面没有真实员工、CPF 或 Protheus 网址。
+重新生成：
+- `python -m tests.shots`：截图
+- `python -m tests.shots --check`：检查截图齐全
+- `python -m pytest -q`：回归测试
+- `python tools/loc.py --v2`：代码量
 
 ## 结论
 
 | 项目 | 结果 |
 |---|---|
-| 回归测试 §9.1 | ✅ 121 passed（pytest，含 node / jsdom 脚本测试） |
-| 截图验收 §9.2 | ✅ 32 张，全部看过，没有截断、重叠、没翻译的文字（`--check`：missing / too small: none） |
-| 防泄露 §9.1 | ✅ `python tools/guard.py --all` → guard: clean |
-| 代码量 §8 | ⚠ **没达到目标**：5,835 行 / 245,131 字符，是基线的 81% / 82%（目标 ≤ 70%，≤ 5,000 行）。原因和讨论见下面「代码量」 |
-| 真实系统试跑 §9.3 | ⏳ 要你登录后做（Task 13） |
+| 回归测试 | ✅ 208 passed（pytest，含 node / jsdom 脚本测试、无界面 Chrome 网页界面测试） |
+| AI 黄金测试集 | ✅ 35 题全部通过（检索命中正确章节；无关问题不调用 AI） |
+| 截图验收 | ✅ 33 张界面截图（3 语言 × 11 个画面）+ 3 张假页面 + 4 张 Excel + 自检，全部看过（`--check`：missing / too small: none） |
+| 防泄露 | ✅ `python tools/guard.py --all` → guard: clean |
+| 代码量 §8 | ❌ **没达到目标**：重写部分 2,463 行，是 v1 的 121%（目标 ≤ 50% = 1,019）。见下面「代码量」 |
+| 真实系统试跑 | ⏳ 要你登录后做 |
 
-## §9.1 回归测试 → 测试名
+## v2 新增的测试
 
 | 规格要求 | 测试 | 结果 |
 |---|---|---|
-| 写回逐格一致（值 + 颜色）：请假 | `test_afastamento::test_golden`、`test_writeback`、`test_writeback_v7_sheets` | ✅ |
-| 写回逐格一致：家属 | `test_dependentes::test_golden` | ✅ |
-| 写回：调动 | `transfer/test_core::test_write_excel_roundtrip`（v2 原测试） | ✅ |
-| 写回：离职（原来是 CSV，现在每行都进 Excel） | `test_rescisao::test_writeback_all_rows` | ✅ |
-| 认流程：4 种表头 / 不认识的表头 | `test_tasks::test_detect_each`、`test_detect_none`、`test_ui::test_unknown_file` | ✅ |
-| 页面脚本 ① 正常走完 | 请假 `test_normal_exists_overlap_closed_fresh` · 家属 `test_full_run_to_confirm` · 离职 `test_tick_found_across_pages` | ✅ |
-| ② 弹窗卡住 → 只点安全按钮 → 跳过 → 重试 | 请假 `test_unknown_popup_skipped_without_saving` · 家属 `test_recover_only_safe_buttons`、`test_recover_at_list_clicks_nothing` | ✅ |
-| ③ 记录被别人占用 | 请假 `test_locked_then_retried` · 家属 `test_locked_by_other_user_retried` | ✅ |
-| ④ 刷新后续跑，不重做 | 请假 `test_resume_does_not_redo` · 家属 `test_resume_and_ns`、`test_seed_then_resume` · `test_runner::test_reload_reinjects_and_resumes` | ✅ |
-| ⑤ 敏感异常 → 待人工确认，不改 | 家属 `test_sensitive_untouched`（残障 / No Age Limit、Kinship 空、调岗、分支不符）· 请假 重叠 → ⚠ 不录（在 ① 里）· 离职 `test_mismatch_not_ticked` | ✅ |
-| ⑥ 复核 / 试运行没有写操作 | 请假 `test_check_is_read_only` · 离职 `test_dry_no_clicks`、`test_no_calculate_and_progress`、`test_already_ticked_kept_and_never_untick` | ✅ |
-| 调动：v2 原有 jsdom 测试全部通过 | `test_transfer_js::test_transfer_js_suite`（不认识的弹窗会停、人工步骤会等） + `tests/transfer/*` 17 个 | ✅ |
-| 共享队列：3 窗口抢 20 人不重不漏、同一员工不拆、断线退回 | `test_queue::test_no_dup_no_loss`、`test_units_keep_employee`、`test_release_returns_unfinished`、`test_finish_requeues_once`、`test_runner_queue_two_windows` | ✅ |
-| AI：按流程检索、按行号 / 工号取上下文（网络是假的） | `test_ai::test_search`、`test_search_dependentes`、`test_row_context`、`test_anthropic`、`test_openai_compatible` | ✅ |
-| 手册：三语、状态名和界面一致、没有网址和 CPF | `test_manual::test_labels_in_manual[zh/pt/en]`、`test_kb_per_language`、`test_no_secrets` | ✅ |
-| 防泄露 | `test_guard::*` + 提交前 `tools/guard.py --all` | ✅ |
+| 一个任务一个 Job：范围、开窗口、续跑、自动写回、会话、多任务互不干扰 | `test_jobs.py`（8 个） | ✅ |
+| 调动 B 模式：等你过滤 → 只有在勾选页且人对得上才注入 → 跑 → Transfer of Processes 等人 → 弹窗停下 → 继续 → 核查 → 写回 → 下一组 | `test_transfer_job.py`（12 个，假页面） | ✅ |
+| 调动：浏览器被关 → 这组退回队列；已 ✅ 的人不再提交；跳过 / 暂停 | `test_transfer_job.py` | ✅ |
+| 调动：没载名单时设置框也拿得到规则（否则保存会清空规则） | `test_empty_state_still_carries_rules` | ✅ |
+| 历史库：运行 / 每行结果 / 汇总 / 快照 / AI 回答 / 提示词版本 | `test_history.py` | ✅ |
+| 脱敏：姓名、CPF、CID、6 位工号 → 代号，回答换回 | `test_history::test_mask_roundtrip_hides_everything`、`test_api::test_ask_masks_and_gates` | ✅ |
+| AI：标出处 [K#]/[D#]；无关问题不调用 AI | `test_ai_golden.py`（35 题）、`test_api::test_ask_masks_and_gates` | ✅ |
+| 接口：错误一律是代码（界面翻译）、规则经剪贴板导入导出 | `test_api.py`（8 个） | ✅ |
+| 网页外壳：侧边栏、任务卡片、调动等你过滤、AI 抽屉读当前页面、三语、不用 emoji 当图标、设置保存 | `test_web_ui.py`（10 个，参数化后 12 项） | ✅ |
+| 看板 4 张图、筛选重新取数、导出参数、快照 → 历史 → 打开、历史下钻 / 搜索、提示词版本切换 | `test_web_views.py`（8 个） | ✅ |
+| 时间段按本地日期（巴西晚上 9 点后 UTC 已是明天） | `test_period_uses_local_date` | ✅ |
 
-说明：
-- 离职页面是一张勾选表，没有编辑弹窗，也不会被别人占用，所以 ②③ 不适用；它的安全点是「只勾不取消、不点 Calculate、分支不符不勾」，都有测试。
-- 家属的「复核」和原来一样：用同样的规则再跑一遍，全部正确就不保存。它不是纯只读；纯只读的是请假复核和离职试运行。
+v1 的业务测试全部保留并通过：写回逐格一致、页面脚本、jsdom、队列、runner、手册、防泄露。
 
-测试输出（最后一次完整运行）：
+## 截图
 
-```
-$ python -m pytest -q
-........................................................................ [ 60%]
-...............................................                          [100%]
-121 passed in 395s
-Python 3.12.10 · node v26.13.1
-```
+### 网页界面 · 3 种语言 × 11 个画面
 
-## §9.2 截图
-
-### 界面 · 3 种语言 × 8 个状态
-
-| 状态 | 中文 | Português | English |
+| 画面 | 中文 | Português | English |
 |---|---|---|---|
 | 刚打开 | ![](img/ui_zh_empty.png) | ![](img/ui_pt_empty.png) | ![](img/ui_en_empty.png) |
-| 认出流程 | ![](img/ui_zh_detected.png) | ![](img/ui_pt_detected.png) | ![](img/ui_en_detected.png) |
 | 4 个窗口在跑 | ![](img/ui_zh_running.png) | ![](img/ui_pt_running.png) | ![](img/ui_en_running.png) |
-| 有窗口卡住 / 暂停 | ![](img/ui_zh_stalled.png) | ![](img/ui_pt_stalled.png) | ![](img/ui_en_stalled.png) |
-| 调动（等人点 Transfer of Processes） | ![](img/ui_zh_transfer.png) | ![](img/ui_pt_transfer.png) | ![](img/ui_en_transfer.png) |
+| 有窗口卡住 / 等登录 | ![](img/ui_zh_stalled.png) | ![](img/ui_pt_stalled.png) | ![](img/ui_en_stalled.png) |
 | 全部完成 | ![](img/ui_zh_done.png) | ![](img/ui_pt_done.png) | ![](img/ui_en_done.png) |
-| AI 面板 | ![](img/ui_zh_ai.png) | ![](img/ui_pt_ai.png) | ![](img/ui_en_ai.png) |
-| 设置 | ![](img/ui_zh_settings.png) | ![](img/ui_pt_settings.png) | ![](img/ui_en_settings.png) |
+| 调动：等你过滤 | ![](img/ui_zh_transfer.png) | ![](img/ui_pt_transfer.png) | ![](img/ui_en_transfer.png) |
+| 调动：等你填 Transfer of Processes | ![](img/ui_zh_transfer_top.png) | ![](img/ui_pt_transfer_top.png) | ![](img/ui_en_transfer_top.png) |
+| 看板 | ![](img/ui_zh_dashboard.png) | ![](img/ui_pt_dashboard.png) | ![](img/ui_en_dashboard.png) |
+| 历史记录 | ![](img/ui_zh_history.png) | ![](img/ui_pt_history.png) | ![](img/ui_en_history.png) |
+| 提示词 | ![](img/ui_zh_prompts.png) | ![](img/ui_pt_prompts.png) | ![](img/ui_en_prompts.png) |
+| AI 助手 | ![](img/ui_zh_ai.png) | ![](img/ui_pt_ai.png) | ![](img/ui_en_ai.png) |
+| 设置 → 批量调动 | ![](img/ui_zh_settings.png) | ![](img/ui_pt_settings.png) | ![](img/ui_en_settings.png) |
 
-AI 面板里的回答是**假 AI**给的（截图里标着 `(demo: fake AI provider)`），用来看排版，不代表真实模型的回答。
+界面截图用的是无界面 Chrome，加载和 exe 里同一套 `ui/` 文件，后端接口换成假接口 `tests/ui_fake.js`。所以 AI 的回答是假 AI 给的，只用来看排版。
 
-### 假页面（无界面 Chrome 里跑真实的页面脚本）
+### 假页面、输出 Excel、自检
 
-| 请假：遇到未知代码弹窗 → 只点 Close → 跳过 | 家属：维护完 eSoc / Fam.Al（Up to 14） | 离职：跨页勾选，分支不符的不勾 |
+| 请假：遇到未知代码弹窗 → 只点 Close → 跳过 | 家属：维护完 eSoc / Fam.Al | 离职：跨页勾选，分支不符的不勾 |
 |---|---|---|
 | ![](img/page_afastamento.png) | ![](img/page_dependentes.png) | ![](img/page_rescisao.png) |
-
-### 输出 Excel（每个流程一张）
 
 ![](img/excel_afastamento.png)
 ![](img/excel_dependentes.png)
 ![](img/excel_rescisao.png)
 ![](img/excel_transfer.png)
-
-### exe 自检
-
 ![](img/selftest.png)
 
-这张是源码版的 `--selftest`。Task 12 打包后会用 exe 重新生成：`python -m tests.shots --exe dist/ProtheusAutopilot.exe`。
+真实 exe 窗口（打包后的 `ProtheusAutopilot.exe`，临时数据目录，用 PrintWindow 只截这个窗口）：
 
-## 截图验收中发现并修好的问题
+![](img/exe_window.png)
+
+## 截图验收和自测中发现并修好的问题
 
 | 问题 | 修法 | 回归测试 |
 |---|---|---|
-| **请假脚本把弹窗里的 "Close" 当成 "lose changes"**（正则 `lose` 匹配到了 C**lose**），所以弹窗一直关不掉、整份停下。**旧的 v8.1 exe 里也有这个 bug** | 改成 `\blose\b` | `test_unknown_popup_skipped_without_saving`（变异检查：去掉修复就失败） |
-| 每张卡片各自算剩余时间，数字对不上 | 改成底部统一算一次 | 截图 |
-| 完成时进度条看起来没满 | 条的最大值 = 每个窗口应分的份数 | 截图 |
-| 设置窗口被主窗口盖住 | 设置窗口置顶后再抓焦点 | 截图 |
-| 切换语言后调动页的信息行变空 | 缓存里也存信息行 | `test_ui::test_transfer_page_builds`（变异检查过） |
-| 调动页右侧：规则说明被截断、第 ⑧ 步被挤出、下拉框文字被截 | 说明换行宽度 380；规则表 5 行；步骤名自动换行，下拉框靠右 | 截图 |
-| 手册测试读子进程输出时编码报错（GBK 控制台） | 子进程强制 UTF-8 | `test_manual`（警告当错误也通过） |
+| 调动没载名单时，设置框里的弹窗规则是空的，点保存会**把规则清空** | 空状态也带上配置 | `test_empty_state_still_carries_rules` |
+| 上次停在看板 / 历史 / 提示词，重开时界面起不来（`views.js` 还没加载就开始画） | 等页面加载完再启动 | `test_data_views_boot_when_remembered[×3]` |
+| 看板「今天」用的是 UTC 日期，巴西晚上 9 点以后会变成明天 | 按本地日期 | `test_period_uses_local_date` |
+| 看板只取一次数，跑完一批回来数字不变 | 每次进看板重新取 | `test_dashboard_refetches_when_revisited` |
+| 设置框切页会丢掉另一页没保存的修改 | 三页同时在，只切显示，保存一次写全部 | `test_settings_dialog_saves` |
+| 手册里写了「今天」后，「今天天气怎么样」被当成相关问题 | 「今天 / 昨天 / 明天 / 现在 / 一下」不算相关依据 | `test_ai_golden`（天气题） |
+| **打包后的 exe 偶尔起不来（窗口是空白）**：pywebview 找接口时会递归进 Api 的所有公开属性（包括 window 里的原生对象），偶尔卡住，网页一直等不到接口；5 次里只成功 1～2 次 | Api 只把网页要用的 15 个方法交给 pywebview（`__dir__`），也就不再把历史库等内部对象暴露给网页 | `test_api::test_pywebview_sees_only_methods`；修好后真实 exe 连开 5 次 5 次正常 |
+| exe 里左上角图标是裂的（`../icon.png` 在 ui/ 外面） | 图标放进 ui/ | `test_index_assets_inside_ui` |
+| 如果 pywebviewready 先发、界面后注册监听，界面不会启动 | 启动时先看接口在不在 | `test_boots_when_pywebview_ready_already_fired` |
+| 环形图标签被裁、堆叠柱每一段都是圆角、表头数字列没右对齐、表格里 ⚠ 图标没定大小 | 调半径 / 只有最上一段圆角 / 数字列表头右对齐 / 图标 14px | 截图 |
 
-## 代码量（§8）——没达标，需要和你讨论
+## 代码量（§8）：没达标，需要你决定
 
-用 `tools/loc.py` 统计，和规格同一口径（不算 tests/、docs/、生成的文件）：
+`python tools/loc.py --v2`，口径按设计 §8：统计 .py / .js / .html / .css，不含 `ui/vendor/`。每行 ≤ 160 字符，没有为了凑行数把代码挤在一行里。超长行已经折开，折行前后 33 个画面的页面 HTML 一字不差。
 
-| | 基线（4 个旧工具） | 新仓库 | 比例 |
-|---|---|---|---|
-| 行数 | 7,171 | 5,835 | **81%**（−19%） |
-| 非空白字符 | 298,809 | 245,131 | **82%**（−18%） |
-
-省下来的部分：cdp / runner / ai 三份变一份，四套界面变一套，页面的公共函数并进 `web/common.js`，Excel 公共写法并进 `engine/xl.py`，Word 手册生成器换成三语 HTML。
-
-剩下的大头和为什么没再砍：
-
-| 文件 | 行数 | 情况 |
+| 组 | 行数 | 说明 |
 |---|---|---|
-| `tasks/dependentes/page.js` + `writeback.py` | 989 | 家属的业务规则，已经和 12 月 380 人的结果核对过 |
-| `tasks/afastamento/page.js` + `core.py` | 838 | 请假 v8.1 的规则 |
-| 调动的 JS + `core.py` + `settings.py` | 1,184 | 你说「批量调动按原有模式，不要动」 |
-| `app.pyw` + `ui/transfer_page.py` | 1,192 | 新的统一界面 |
+| v1 被替换的界面和调度部分（基线） | 2,038 | app.pyw、ui/transfer_page.py、texts.py、runner、queue、cdp、xl、tasks/__init__、build_exe、make_icon、manual/make |
+| **v2 同样功能的部分** | **2,463（121%）** | 目标 ≤ 1,019（50%） |
+| 　其中保留没动的 runner / queue / cdp / xl | 404 | |
+| 　jobs.py（一个任务一个 Job：续跑、自动写回、会话） | 321 | |
+| 　transfer_job.py（调动 B 模式：等过滤 → 自动跑 → 核查 → 写回） | 398 | v1 没有这个能力，是这次新加的自动化 |
+| 　api.py（界面接口，不含新功能方法） | 262 | |
+| 　ui/index.html + app.css + app.js + i18n.js | 33 + 135 + 419 + 217 | |
+| 　app.py、tasks/__init__、build_exe、make_icon、manual/make | 274 | |
+| 新功能（单独统计） | 511 | history.py 134、mask.py 57、views.js 225、api.py 里的看板 / 历史 / 导出 / 快照 / AI / 提示词方法 95 |
 
-还差约 835 行。这些行基本都在规格 §7 要求「原样照搬，不改业务逻辑」的代码里，§7 和 §8 在这里冲突。我的决定：**正确性优先**，不为了行数去重写已经验证过的业务逻辑。如果你要求一定到 70%，可以做的是：把家属和请假两个页面脚本的恢复 / 弹窗处理合成一套（约 −250 行），但这会改变已测过的行为，需要重新在真实系统上验证。
+另外，v1 口径（整个仓库对比 4 个旧工具，`python tools/loc.py`）：6,764 行，是 7,171 的 94%。v1 交付时是 81%，增加的部分就是上面的新功能。
 
-另外，规格写的是一行不超过 120 字符。实际用的是 160：旧代码本身有长达 431 字符的行，如果按 120 折行，新代码的行数反而会虚高。所以统计时另外比了字符数。超过 160 的 106 行全部在原样搬过来的代码里。
+为什么差这么多：
+- 50% 的目标是在设计阶段定的。那时调动 B 模式（transfer_job.py，398 行）还没写，它相当于把原来人工做的「复制脚本 → 粘贴 → 复制结果 → 粘贴」变成自动的。
+- 新界面多了三语文字表（i18n.js，217 行），v1 的 texts.py 已经算在基线里。还多了很多状态和动作：多任务同时跑、每个窗口的状态和按钮、调动每组的状态。
+- 能删的冗余已经删了，只剩 `runner.close_browser` 一个函数只有测试在用（约 10 行）。
 
-## §9.3 真实系统试跑（待做，要你登录）
+如果一定要到 50%，可以做的：
+1. 把 jobs.py 和 transfer_job.py 的公共部分合并（会话存取、窗口连接、写回），估计 −120 行；
+2. 把 api.py 的动作分发改成表驱动，估计 −60 行；
+3. 界面文字表只留中文和葡语，英语按需再加，−70 行。
+
+三项加起来大约 2,210 行，仍然在 100% 以上。要真正减半，只能砍功能：比如调动退回 v1 的手动粘贴模式，或者去掉多任务同时跑。所以这一项我标成没达标，等你决定。
+
+## 真实系统试跑（待做，要你登录）
 
 - 家属：12 月名单，用「复核」模式跑 2～3 人
 - 请假：「复核」模式
 - 离职：先试运行，再勾 2 人，然后关掉页面，不点 Calculate
-- 调动：只做到勾选，然后点 Cancel
+- 调动（B 模式）：开 1 个窗口，粘贴过滤器，看工具认出勾选页、自动勾选，到 Transfer Data 之前点 Cancel
+- 看板 / 历史：试跑写回之后，看板里能看到这几条
 
 试跑的证据留在本机 `Downloads\autopilot_piloto\`，不上传。

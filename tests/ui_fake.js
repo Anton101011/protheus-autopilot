@@ -74,8 +74,10 @@
       afastamento: { quick: [], system: '' }, dependentes: { quick: [{ zh: '待人工确认的有哪些原因？', pt: 'Motivos?', en: 'Why manual?' }], system: '' }, rescisao: { quick: [], system: '' },
       transfer: { quick: [{ zh: '这组为什么停下了？', pt: 'Por que parou?', en: 'Why did it stop?' }], system: '' } }),
     ask: (view, q, module, draft) => { rec('ask', view, q, module, draft);
-      return Promise.resolve(/天气/.test(q) ? { blocked: true, answer: '', sources: [] } : { blocked: false,
-        answer: '12 月共处理 **1,284** 条，成功率 **93.7%** [D1]。待确认最多的是「待人工确认」（31 条，家属导入），主要是 Kinship 为空 [K12]。\n\n建议：先把这 31 人的 Kinship 补齐再复核。',
-        sources: [{ id: 'K12', title: '家属导入 · Dependentes · 维护规则', text: '## 维护规则\n…Kinship 为空 → 待人工确认…' }] }); },
+      const L = { zh: ['12 月共处理 **1,284** 条，成功率 **93.7%** [D1]。待确认最多的是「待人工确认」（31 条，家属导入），主要是 Kinship 为空 [K12]。\n\n建议：先把这 31 人的 Kinship 补齐再复核。', '家属导入 · Dependentes · 维护规则'],
+        pt: ['Em dezembro foram **1,284** registros, taxa de sucesso **93.7%** [D1]. O motivo pendente mais comum é "Verificação manual" (31, Dependentes), quase sempre Kinship vazio [K12].\n\nSugestão: complete o Kinship dessas 31 pessoas e rode a conferência.', 'Dependentes · Regras de manutenção'],
+        en: ['December: **1,284** records, success rate **93.7%** [D1]. The most common pending reason is "manual check" (31, Dependants), mostly an empty Kinship [K12].\n\nSuggestion: fill in Kinship for these 31 people, then run the check.', 'Dependants · Maintenance rules'] }[window.LANG || 'zh'];
+      return Promise.resolve(/天气/.test(q) ? { blocked: true, answer: '', sources: [] } : { blocked: false, answer: L[0],
+        sources: [{ id: 'K12', title: L[1], text: '## …\nKinship → …' }] }); },
   };
 })();

@@ -9,7 +9,7 @@ Uma ferramenta para 4 tarefas: **Afastamentos**, **Dependentes**, **Rescisões e
 1. Copie a pasta `ProtheusAutopilot` para a Área de trabalho e abra **Protheus 自动驾驶** (ou `ProtheusAutopilot.exe`).
 2. O Windows pode mostrar "O Windows protegeu o computador" (o programa não tem assinatura digital): clique em "Mais informações" → "Executar assim mesmo".
 3. É preciso ter Chrome ou Edge. A ferramenta usa um perfil próprio, sem mexer no seu navegador do dia a dia.
-4. No canto superior direito troque entre 中文 / Português / English; as janelas que estão rodando não são afetadas.
+4. No canto inferior esquerdo troque entre 中 / Pt / En; as janelas que estão rodando não são afetadas. O menu à esquerda troca de tarefa, e várias tarefas podem rodar ao mesmo tempo; o pontinho no menu é o estado (azul = rodando, laranja = esperando você, vermelho = travado, verde = concluído).
 
 ![Tela ao terminar](ui_pt_done.png)
 
@@ -77,13 +77,37 @@ Botões do cartão: **Iniciar**, **Pausar**, **Retomar**, **Abrir**, **Ocultar**
 - Janela desconhecida: não clica; fecha a tela ou para e deixa para você.
 - Usa o navegador em que você mesmo entrou; usuário e senha não passam pela ferramenta. O endereço do Protheus não fica no repositório.
 
-## Transferências (mesmo modo de antes)
+## Transferências (por grupo, você só faz o filtro)
 
-As transferências não usam a fila; a tela é a mesma da v2: lista de grupos + Copiar filtro / Copiar script completo / conferência / gravar no Excel / refazer / regras de pop-up / etapas. Novo: **⚡ Injetar no navegador** roda o script direto no navegador da ferramenta, sem colar no F12. **Transfer of Processes é sempre manual.** Veja o capítulo "Transferências".
+As transferências não usam a fila; vão por grupo: em cada grupo **você só faz o filtro**; injetar, marcar, preencher, enviar, regras de pop-up, conferência e gravação no Excel são automáticos, e depois vem o filtro do próximo grupo. Dá para abrir 1–3 janelas com grupos diferentes. **Transfer of Processes é sempre manual**: quando o cartão mostrar "Preencha Transfer of Processes", preencha e clique em Confirm. Fechar o navegador sem querer ou pausar não perde nada: o grupo volta para a fila, e quem já foi enviado e conferido ✅ não é enviado de novo. Veja o capítulo "Transferências".
+
+![Transferências: aguardando seu filtro](ui_pt_transfer.png)
 
 ## Assistente de IA
 
-Clique em **💬 Assistente IA** e em ⚙ escolha o provedor (Anthropic Claude, OpenAI, DeepSeek, Qwen, Kimi, Zhipu, Gemini ou um endereço compatível com OpenAI), a chave e o modelo. A chave é criptografada pelo Windows e fica só neste PC. A IA responde com base neste manual e no progresso atual; ao perguntar sobre uma linha (linha 288), matrícula ou nome, os dados e o resultado dessa linha são enviados ao provedor escolhido. A IA não recomenda alterar dados sensíveis nem pular a verificação manual.
+Clique no **ícone de robô** no canto inferior direito; em "Configurações → Serviço de IA" escolha o provedor (Anthropic Claude, OpenAI, DeepSeek, Qwen, Kimi, Zhipu, Gemini ou um endereço compatível com OpenAI), a chave e o modelo. A chave é criptografada pelo Windows e fica só neste PC.
+
+- A IA **lê a tela atual**: a tarefa aberta, o progresso, o estado de cada janela, os números do painel. Ao perguntar sobre "linha 288", uma matrícula ou um nome, os dados e o resultado dessa linha vão junto.
+- **Mascarado antes do envio**: nomes, CPF, CID e matrículas de 6 dígitos viram códigos como P#1, CPF#1, CID#1, R#1; a resposta volta e os nomes reais são recolocados neste PC.
+- **Os números são calculados pelo programa**; a IA só explica, e cada frase cita a fonte: [K#] = um trecho deste manual, [D#] = dados da tela / do painel. Clique em "Fontes" para ver o original.
+- Perguntas sem relação com a ferramenta são recusadas sem chamar a IA.
+- A IA não recomenda alterar dados sensíveis nem pular a verificação manual. No painel, a resposta pode ir para o painel com "Inserir no painel" e ser salva com o snapshot.
+
+![Assistente de IA](ui_pt_ai.png)
+
+## Painel, histórico, exportação e snapshots
+
+Toda vez que a planilha é gravada, o resultado de cada linha vai para o histórico local (`%APPDATA%\ProtheusAutopilot\history.db`, nada é enviado).
+
+- **Painel**: escolha o período (hoje / 7 dias / 30 dias / tudo) e a tarefa; veja total processado, taxa de sucesso, revisão manual, falhas, tempo médio por registro e 4 gráficos: volume por dia, composição, top 10 motivos, por tarefa. Cada gráfico pode ser salvo em PNG; "Excel (dados)" exporta as execuções; "PDF" usa imprimir → salvar como PDF. No assistente, peça "Resumo do período" e a IA escreve com os números do período escolhido.
+- **Snapshot**: guarda o painel atual (números + filtros + conclusão da IA); depois abra em "Histórico → Snapshots", os números não mudam.
+- **Histórico**: execuções por período / tarefa; clique numa linha para ver o resultado de cada pessoa e exportar; "Buscar matrícula / nome" mostra uma pessoa em todas as execuções; "Respostas da IA" guarda perguntas e respostas.
+
+![Painel](ui_pt_dashboard.png)
+
+## Prompts
+
+Na página "Prompts" cada módulo (geral, as quatro tarefas, painel / histórico) pode ter um prompt complementar, somado às regras básicas (só manual e dados da tela, citar fontes, nunca sugerir alterar dados sensíveis; essas não mudam). Teste com "Testar" e, se gostar, "Salvar nova versão"; versões antigas voltam com "Usar", e "Padrão" volta à versão original.
 
 ## Alternativa: colar no console
 

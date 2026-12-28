@@ -162,3 +162,21 @@ def test_data_views_boot_when_remembered(ui, view):
     # 上次停在数据页，重开时也要能启动（views.js 在 app.js 之后加载）
     ui.open('empty', view=view)
     assert ui.text('main').strip()
+
+
+def test_index_assets_inside_ui():
+    # exe 里 pywebview 以 ui/ 为根目录提供文件，../ 出去的图片会裂
+    html = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
+    refs = re.findall(r'(?:src|href)="([^"#:]+)"', html)
+    assert refs and all('..' not in r and (ROOT / 'ui' / r).exists() for r in refs), refs
+
+
+def test_boots_when_pywebview_ready_already_fired(tab):
+    # 真实 exe：pywebviewready 可能在 app.js 注册监听之前就发过了 → 界面要自己发现 api 已经在
+    pre = 'window.SCN = "empty"; window.LANG = "zh";' + FAKE + ';window.pywebview = { api: window.FAKE_API }; delete window.FAKE_API;'
+    r = tab.send('Page.addScriptToEvaluateOnNewDocument', source=pre)
+    tab.send('Page.navigate', url=(ROOT / 'ui' / 'index.html').as_uri())
+    try:
+        UI(tab).wait('window.__booted === true', sec=5)
+    finally:
+        tab.send('Page.removeScriptToEvaluateOnNewDocument', identifier=r['identifier'])

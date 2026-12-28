@@ -89,7 +89,8 @@ class History:
     # ---------- 快照 / AI 回答 ----------
     def snap_save(self, name, view, filters, data, answer=''):
         return self._do(lambda c: c.execute('insert into snaps(name, view, filters, data, answer, at) values(?,?,?,?,?,?)',
-                                            (name, view, json.dumps(filters, ensure_ascii=False), json.dumps(data, ensure_ascii=False), answer, _now())).lastrowid)
+                                            (name, view, json.dumps(filters, ensure_ascii=False), json.dumps(data, ensure_ascii=False),
+                                             answer, _now())).lastrowid)
 
     def snaps(self):
         return self._all('select id, name, view, filters, answer, at from snaps order by id desc')
@@ -102,7 +103,8 @@ class History:
         self._do(lambda c: c.execute('delete from snaps where id=?', (i,)))
 
     def answer_save(self, q, a, sources, view):
-        self._do(lambda c: c.execute('insert into answers(q, a, sources, view, at) values(?,?,?,?,?)', (q, a, json.dumps(sources, ensure_ascii=False), view, _now())))
+        self._do(lambda c: c.execute('insert into answers(q, a, sources, view, at) values(?,?,?,?,?)',
+                                     (q, a, json.dumps(sources, ensure_ascii=False), view, _now())))
 
     def answers(self, limit=200):
         return [{**r, 'sources': json.loads(r['sources'])} for r in self._all('select * from answers order by id desc limit ?', limit)]

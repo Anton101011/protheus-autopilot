@@ -28,6 +28,7 @@ def mark(size):
 
 if __name__ == '__main__':
     mark(256).save(HERE / 'icon.png')
+    mark(64).save(HERE / 'ui' / 'icon.png')      # 界面左上角的图标（exe 里网页只能读 ui/ 里面的文件）
     mark(256).save(HERE / 'icon.ico', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     sp = Image.new('RGB', (520, 260), (245, 247, 251))
     sp.paste(mark(120), (36, 70), mark(120))

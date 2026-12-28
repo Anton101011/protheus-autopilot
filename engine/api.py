@@ -57,6 +57,13 @@ def clip_set(text):
 
 
 class Api:
+    # 网页能调用的方法。pywebview 用 dir() 找接口，还会递归进公开属性（window 里的原生对象会偶尔卡死），所以 dir() 只给这些
+    JS = ('state', 'pick', 'open_file', 'act', 'open', 'manual', 'settings', 'dashboard', 'history_q', 'export', 'snapshot', 'prompts',
+          'prompt_modules', 'ask', 'clipboard')
+
+    def __dir__(self):
+        return list(self.JS)
+
     def __init__(self, appdir=None, desk=None):
         self.appdir = Path(appdir or os.environ.get('PA_APPDIR') or Path(os.environ.get('APPDATA', Path.home())) / 'ProtheusAutopilot')
         self.desk, self.url, self.window = Path(desk or Path.home() / 'Desktop'), DEFAULT_URL, None
@@ -100,7 +107,8 @@ class Api:
         for r, v in sorted(res.items()):
             v = (v.get('result') or v.get('check') or {}) if 'result' in v or 'check' in v else v
             code = v.get('status') or v.get('st') or ''
-            rows.append((r, str(v.get('reg') or v.get('name') or ''), code, tasks.tier(job.task, code), v.get('reason') or v.get('detail') or v.get('det') or ''))
+            rows.append((r, str(v.get('reg') or v.get('name') or ''), code, tasks.tier(job.task, code),
+                         v.get('reason') or v.get('detail') or v.get('det') or ''))
         self.hist.save_run(job.task.ID, job.xlsx, job.parts[0]['mode'], started, _now(), rows)
 
     # ---------- 状态 ----------
@@ -161,7 +169,8 @@ class Api:
         return self._call(go)
 
     def act(self, tid, action, args=None):
-        """动作分发。Job：set start card pause_all write copy paste log；调动另有 paste_table verify redo paste_result copy_script copy_filter cfg_set cfg_paste cfg_reset。"""
+        """动作分发。Job：set start card pause_all write copy paste log；
+        调动另有 paste_table verify redo paste_result copy_script copy_filter cfg_set cfg_paste cfg_reset。"""
         j, a = self.jobs[tid], dict(args or {})
         r = self._act(j, tid, action, a)
         self.snap.pop(tid, None)                       # 动作之后马上给新状态

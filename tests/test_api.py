@@ -114,3 +114,13 @@ def test_rules_roundtrip_through_clipboard(api, monkeypatch):
     assert api.jobs['transfer'].cfg['rules'][0]['re'] == 'Period To'
     monkeypatch.setattr(api_mod, 'clip_get', lambda: 'not json')
     assert api.act('transfer', 'cfg_paste')['err'] == 'bad_rules'
+
+
+def test_pywebview_sees_only_methods(api):
+    # pywebview 会递归遍历 js_api 的公开属性（包括 window 里的原生对象）→ 偶尔卡死、界面起不来；也不该把 hist / jobs 暴露给网页
+    import inspect
+    from webview import util
+    names = [n for n in dir(api) if not n.startswith('_')]
+    assert names and all(inspect.ismethod(getattr(api, n)) for n in names), [n for n in names if not inspect.ismethod(getattr(api, n))]
+    assert {'state', 'act', 'ask', 'dashboard', 'prompt_modules'} <= set(names) and 'hist' not in names
+    assert 'get_functions' in inspect.getsource(util.inject_pywebview)       # 这个保护依赖 pywebview 用 dir() 找接口

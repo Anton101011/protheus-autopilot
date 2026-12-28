@@ -9,7 +9,7 @@ One tool for 4 jobs: **Leave**, **Dependants**, **Termination in Batches** and *
 1. Copy the `ProtheusAutopilot` folder to the Desktop and open **Protheus 自动驾驶** (or `ProtheusAutopilot.exe`).
 2. Windows may say "Windows protected your PC" (the program is not digitally signed): click "More info" → "Run anyway".
 3. Chrome or Edge must be installed. The tool uses its own browser profile and does not touch your everyday browser.
-4. Switch 中文 / Português / English at the top right; windows that are running are not affected.
+4. Switch 中 / Pt / En at the bottom left; windows that are running are not affected. The menu on the left switches task, and several tasks can run at once; the dot in the menu is the state (blue = running, orange = waiting for you, red = stuck, green = done).
 
 ![When finished](ui_en_done.png)
 
@@ -77,13 +77,37 @@ Card buttons: **Start**, **Pause**, **Resume**, **Open**, **Hide** / **Show**. M
 - Unknown popup: it does not click; it closes the screen or stops and leaves it to you.
 - It uses the browser you logged in to yourself; user name and password never pass through the tool. The Protheus address is not in the code repository.
 
-## Transfers (same mode as before)
+## Transfers (by group, you only do the filter)
 
-Transfers do not use the queue; the screen is the v2 one: group list + Copy filter / Copy full script / verify / write back to Excel / redo / popup rules / steps. New: **⚡ Inject into browser** runs the script straight in the tool's browser, no F12 paste. **Transfer of Processes is always manual.** See the "Transfers" chapter.
+Transfers do not use the queue; they go group by group: in each group **you only do the filter**; injecting, ticking, filling, submitting, popup rules, checking and writing Excel are automatic, then you get the next group's filter. You can open 1–3 windows with different groups. **Transfer of Processes is always manual**: when the card says "Fill Transfer of Processes", fill it and click Confirm. Closing the browser by mistake or pausing loses nothing: the group goes back to the queue, and people already submitted and checked ✅ are never submitted again. See the "Transfers" chapter.
+
+![Transfers: waiting for your filter](ui_en_transfer.png)
 
 ## AI assistant
 
-Click **💬 AI assistant** and in ⚙ choose the provider (Anthropic Claude, OpenAI, DeepSeek, Qwen, Kimi, Zhipu, Gemini or any OpenAI-compatible address), the key and the model. The key is encrypted by Windows and stays on this PC. The AI answers from this manual and the current progress; when you ask about a row (row 288), registration or name, that row's data and result are sent to the chosen provider. The AI never advises changing sensitive data or skipping the manual check.
+Click the **robot icon** at the bottom right; in "Settings → AI service" choose the provider (Anthropic Claude, OpenAI, DeepSeek, Qwen, Kimi, Zhipu, Gemini or any OpenAI-compatible address), the key and the model. The key is encrypted by Windows and stays on this PC.
+
+- The AI **reads the current page**: the open task, progress, each window's state, the dashboard numbers. When you ask about "row 288", a registration or a name, that row's data and result go along.
+- **Masked before sending**: names, CPF, CID and 6-digit registrations become codes like P#1, CPF#1, CID#1, R#1; when the answer comes back the real names are put back on this PC.
+- **Numbers are computed by the program**; the AI only explains, and each sentence cites its source: [K#] = a part of this manual, [D#] = page / dashboard data. Click "Sources" to read the original.
+- Questions unrelated to the tool are refused without calling the AI.
+- The AI never advises changing sensitive data or skipping the manual check. On the dashboard an answer can go onto the dashboard with "Add to dashboard" and be saved with the snapshot.
+
+![AI assistant](ui_en_ai.png)
+
+## Dashboard, history, export and snapshots
+
+Every time the summary Excel is written, each row's result goes into the local history (`%APPDATA%\ProtheusAutopilot\history.db`, nothing is uploaded).
+
+- **Dashboard**: pick the period (today / 7 days / 30 days / all) and the task; see total processed, success rate, manual check, failures, average time per record and 4 charts: records per day, result mix, top 10 reasons, by task. Each chart can be saved as PNG; "Excel (data)" exports the runs; "PDF" uses print → save as PDF. In the assistant ask for a "Summary of this period" and the AI writes it from the chosen period's numbers.
+- **Snapshot**: saves the current dashboard (numbers + filters + AI conclusion); open it later in "History → Snapshots", the numbers do not change.
+- **History**: runs by period / task; click one to see each person's result and export it; "Search registration / name" shows one person across all runs; "AI answers" keeps the questions and answers.
+
+![Dashboard](ui_en_dashboard.png)
+
+## Prompts
+
+On the "Prompts" page each module (general, the four tasks, dashboard / history) can have an extra prompt, added after the base rules (manual and page data only, cite sources, never suggest changing sensitive data; those cannot be changed). Try it with "Try it", and if you like it "Save as new version"; older versions come back with "Use", and "Default" goes back to the shipped version.
 
 ## Fallback: paste in the console
 
