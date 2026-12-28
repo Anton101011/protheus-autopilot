@@ -1,0 +1,8 @@
+*.xlsx
+*.xls
+default_url.txt
+build/
+dist/
+__pycache__/
+*.spec
+session.json
