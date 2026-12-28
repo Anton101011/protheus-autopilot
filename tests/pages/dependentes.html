@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>fake protheus</title>
+<style>wa-dialog,wa-tgrid,wa-text-input,wa-button{display:block;min-width:60px;min-height:20px;margin:4px;border:1px solid #ccc}</style>
+<script>
+window.clicks = [];
+const def = (tag, render) => customElements.define(tag, class extends HTMLElement { connectedCallback() { if (!this.shadowRoot) render(this, this.attachShadow({ mode: 'open' })); } });
+def('wa-button', (h, r) => { r.innerHTML = `<button>${h.getAttribute('caption')}</button>`; h.addEventListener('click', () => { clicks.push(h.getAttribute('caption')); h.onpress && h.onpress(); }); });
+def('wa-tgrid', (h, r) => { r.innerHTML = `<table><thead><tr>${h.dataset.cols.split(',').map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody></tbody></table><div class="horizontal-scroll"></div>`; });
+def('wa-text-input', (h, r) => { r.innerHTML = `<input placeholder="${h.dataset.ph || 'Search (Column): Name'}">`; });
+def('wa-dialog', (h, r) => { r.innerHTML = '<slot></slot>'; });
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
+const rowsOf = (g, data) => { g.shadowRoot.querySelector('tbody').innerHTML = data.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+  g.shadowRoot.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => {
+    g.shadowRoot.querySelectorAll('tr').forEach((x) => x.classList.remove('selected-row')); tr.classList.add('selected-row'); })); };
+// 完整维护流程（假数据）：主表一行 → Maintenance → Branch 搜索 → OK → 家属表（一个 No Age Limit 的孩子）
+window.flow = (dep) => {
+  window.edits = 0;
+  const g = document.querySelector('#main wa-tgrid');
+  rowsOf(g, [['0105', '990006', 'EVA TESTE CINCO']]);
+  document.querySelector('[caption=Maintenance]').onpress = () => {
+    const b = el(`<wa-dialog class="pop"><wa-text-input data-ph="Code"><button class="button-image">🔍</button></wa-text-input>
+      <wa-tgrid data-cols="Code,Description"></wa-tgrid><wa-button caption="OK"></wa-button><wa-button caption="Cancel"></wa-button></wa-dialog>`);
+    document.body.append(b);
+    const bg = b.querySelector('wa-tgrid'), inp = b.querySelector('wa-text-input');
+    setTimeout(() => rowsOf(bg, [['0101', 'X'], ['0105', 'Y']]), 0);
+    inp.querySelector('button').onclick = () => { const v = inp.shadowRoot.querySelector('input').value.trim();
+      bg.shadowRoot.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('selected-row', tr.children[0].textContent === v)); };
+    b.querySelector('[caption=Cancel]').onpress = () => b.remove();
+    b.querySelector('[caption=OK]').onpress = () => {
+      b.remove();
+      const m = el(`<wa-dialog class="pop"><wa-tgrid data-cols="Seq,Name,Kinship,DOB,Disab Dep,eSoc Dp Tp,IT Dep. Type,Fam.Al. D.C."></wa-tgrid>
+        <wa-button caption="Confirm"></wa-button><wa-button caption="Close"></wa-button></wa-dialog>`);
+      document.body.append(m);
+      const mg = m.querySelector('wa-tgrid');
+      setTimeout(() => { rowsOf(mg, [dep]); mg.shadowRoot.addEventListener('dblclick', () => window.edits++); }, 0);
+      m.querySelector('[caption=Close]').onpress = () => m.remove();
+    };
+  };
+};
+window.scene = (name) => {
+  document.querySelectorAll('wa-dialog.pop').forEach((d) => d.remove());
+  if (name === 'branch') {         // Branch 窗口：OK 会进维护页（不该点），Cancel 关掉
+    const d = el(`<wa-dialog class="pop"><wa-tgrid data-cols="Code,Description"></wa-tgrid><wa-button caption="OK"></wa-button><wa-button caption="Cancel"></wa-button></wa-dialog>`);
+    document.body.append(d);
+    d.querySelector('[caption=Cancel]').onpress = () => d.remove();
+  }
+  if (name === 'maint') {          // 维护页：Close → 未保存提示（Save / Exit page）→ Exit page 两个都关
+    const m = el(`<wa-dialog class="pop"><wa-tgrid data-cols="Seq,Name,eSoc Dp Tp"></wa-tgrid><wa-button caption="Confirm"></wa-button><wa-button caption="Close"></wa-button></wa-dialog>`);
+    document.body.append(m);
+    m.querySelector('[caption=Close]').onpress = () => {
+      const n = el(`<wa-dialog class="pop"><wa-button caption="Save"></wa-button><wa-button caption="Exit page"></wa-button></wa-dialog>`);
+      document.body.append(n);
+      n.querySelector('[caption="Exit page"]').onpress = () => { n.remove(); m.remove(); };
+    };
+  }
+};
+</script>
+<wa-dialog id="main"><wa-text-input style="width:300px;height:30px"><button class="button-image">🔍</button></wa-text-input>
+<wa-tgrid data-cols="Branch,Registration,Name"></wa-tgrid><wa-button caption="Maintenance"></wa-button></wa-dialog>
