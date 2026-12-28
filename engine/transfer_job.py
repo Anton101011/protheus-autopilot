@@ -228,6 +228,7 @@ class TransferJob:
             raise JobError('no_xlsx')
         if not self.ctx.browsers:
             raise JobError('no_browser')
+        self.started = getattr(self, 'started', None) or time.time()
         skip = {*self.state_['done_groups'], *self.state_['skipped_groups'], *self.assigned.values()}
         self.queue = [g for g in self.gids() if g not in skip]
         for k in range(1, int(self.opts['win']) + 1):

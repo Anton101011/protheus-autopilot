@@ -9,7 +9,7 @@ PARALLEL = False
 def match(sheets):
     h = next(iter(sheets.values()), [])
     return all(k in h for k in ('matricula', 'cpf', 'filial para', 'centro de custo para'))
-MODES = ['groups']                # 保持 v2 原有模式：分组列表 + 复制脚本 / 注入到浏览器（ui/transfer_page.py）
+MODES = ['groups']                # B 模式：按组，过滤由人做，其余自动（engine/transfer_job.py）
 
 
 def read(xlsx):

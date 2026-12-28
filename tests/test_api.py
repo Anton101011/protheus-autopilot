@@ -1,0 +1,104 @@
+"""给界面用的接口：四个任务的状态、动作分发、出错给 code、AI 发出前脱敏 + 不相关问题不调用、导出、快照、提示词、看板汇总、exe 自检。"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import openpyxl
+import pytest
+
+from engine import ai, api as api_mod, jobs
+from tests.test_jobs import FakeWorker
+from tests.transfer.fixtures import make_xlsx
+
+ROOT = Path(__file__).resolve().parents[1]
+G = ROOT / 'tests' / 'golden'
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs.runner, 'Worker', FakeWorker)
+    monkeypatch.setattr(api_mod.cdp, 'find_browsers', lambda: {'chrome': 'chrome.exe'})
+    a = api_mod.Api(appdir=tmp_path / 'ad', desk=tmp_path)
+    a.clip = lambda text: None
+    return a
+
+
+def test_state_has_four_tasks(api):
+    a = api
+    a.tick()
+    s = a.state()
+    assert list(s['tasks']) == ['afastamento', 'dependentes', 'rescisao', 'transfer'] and s['lang'] in ('zh', 'pt', 'en')
+    assert s['browsers'] == ['chrome'] and s['ai']['ready'] is False
+
+
+def test_open_detects_task_and_dispatches(api, tmp_path):
+    r = api.open_file(str(G / 'dependentes_in.xlsx'))
+    assert r == {'ok': True, 'task': 'dependentes'}
+    assert api.act('dependentes', 'set', {'win': 2})['ok']
+    assert api.act('dependentes', 'start', {'arm': False})['ok']
+    api.tick()
+    assert len(api.state()['tasks']['dependentes']['cards']) == 2
+    t = api.open_file(str(make_xlsx(tmp_path / 'lista.xlsx', 25)))
+    assert t['task'] == 'transfer' and len(api.state_of('transfer')['groups']) == 2
+
+
+def test_errors_are_codes(api, tmp_path):
+    wb = openpyxl.Workbook()
+    wb.active.append(['foo'])
+    wb.save(tmp_path / 'u.xlsx')
+    r = api.open_file(str(tmp_path / 'u.xlsx'))
+    assert r['err'] == 'unknown' and 'Filial PARA' in r['kw']['need']
+    assert api.act('afastamento', 'start', {})['err'] == 'no_xlsx'
+    api.open_file(str(make_xlsx(tmp_path / 'lista.xlsx', 5)))
+    assert api.act('transfer', 'paste_result', {'text': 'Expecting value'})['err'] == 'bad_json'
+
+
+def test_ask_masks_and_gates(api, monkeypatch):
+    sent = []
+    monkeypatch.setattr(ai, 'ask', lambda cfg, q, ctx, lang, hist=(), system=None: sent.append((q, ctx, system)) or 'R#1 · ok [K1]')
+    api.cfg['ai'] = {'provider': 'OpenAI', 'model': 'm', 'key': ai.protect('k')}
+    api.open_file(str(G / 'afastamento_in.xlsx'))
+    d = api.jobs['afastamento'].data[0]
+    view = {'name': 'afastamento', 'rows': [{'reg': d['reg'], 'nome': d.get('nome', ''), 'cpf': '123.456.789-09'}]}
+    r = api.ask(view, f"{d['reg']} 日期重叠怎么办", 'afastamento')
+    q, ctx, system = sent[-1]
+    assert d['reg'] not in q + ctx and '123.456.789-09' not in ctx and 'R#1' in q
+    assert r['answer'].startswith(d['reg']) and r['sources'] and not r['blocked']
+    assert 'Leave File flow' in system
+    n = len(sent)
+    r = api.ask({'name': 'afastamento'}, 'qual a capital da França', 'afastamento')
+    assert r['blocked'] and len(sent) == n
+    assert api.history_q({'kind': 'answers'})[0]['q'].endswith('日期重叠怎么办')
+
+
+def test_export_snapshot_prompts(api, tmp_path):
+    p = api.export('xlsx', {'name': 'x', 'columns': ['a', 'b'], 'rows': [[1, 2]]}, str(tmp_path / 'x.xlsx'))
+    assert openpyxl.load_workbook(p['path']).active['B2'].value == 2
+    p = api.export('png', {'dataurl': 'data:image/png;base64,iVBORw0KGgo='}, str(tmp_path / 'c.png'))
+    assert Path(p['path']).read_bytes().startswith(b'\x89PNG')
+    i = api.snapshot('save', {'name': 's1', 'view': 'dashboard', 'filters': {}, 'data': {'k': 1}, 'answer': 'a'})['id']
+    assert api.snapshot('get', {'id': i})['data'] == {'k': 1}
+    assert api.prompts('get', {'module': 'transfer'})['system'].startswith('Transfers flow')
+    api.prompts('save', {'module': 'transfer', 'text': 'NEW'})
+    assert api.prompts('get', {'module': 'transfer'})['system'] == 'NEW' and len(api.prompts('versions', {'module': 'transfer'})) == 1
+
+
+def test_written_results_go_to_history(api):
+    api.open_file(str(G / 'dependentes_in.xlsx'))
+    j = api.jobs['dependentes']
+    api.act('dependentes', 'start', {})
+    r = j.data[0]['row']
+    j.parts[0]['res'] = json.dumps({'results': {str(r): {'status': '成功', 'fin': 1}}})
+    assert api.act('dependentes', 'write', {})['ok']
+    s = api.dashboard({})
+    assert s['kpi']['n'] == 1 and s['kpi']['ok'] == 1 and api.history_q({'kind': 'runs'})[0]['task'] == 'dependentes'
+
+
+def test_selftest_ok(tmp_path):
+    out = tmp_path / 'st'
+    r = subprocess.run([sys.executable, str(ROOT / 'app.py'), '--selftest', str(out), *map(str, sorted(G.glob('*_in.xlsx')))],
+                       capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'PA_APPDIR': str(tmp_path / 'ad')})
+    txt = (out / 'selftest.txt').read_text(encoding='utf-8')
+    assert r.returncode == 0 and txt.startswith('OK') and 'afastamento' in txt and 'ui=' in txt, r.stderr + txt

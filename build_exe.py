@@ -10,11 +10,11 @@ HERE = Path(__file__).resolve().parent
 if __name__ == '__main__':
     for s in ('manual/make.py', 'make_icon.py'):
         subprocess.run([sys.executable, str(HERE / s)], cwd=HERE, check=True)
-    data = [('web', 'web'), ('tasks', 'tasks'), ('manual', 'manual'), ('icon.ico', '.'), ('icon.png', '.')]
+    data = [('web', 'web'), ('ui', 'ui'), ('engine/prompts.json', 'engine'), ('tasks', 'tasks'), ('manual', 'manual'), ('icon.ico', '.'), ('icon.png', '.')]
     data += [('default_url.txt', '.')] if (HERE / 'default_url.txt').exists() and '--public' not in sys.argv else []
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onefile', '--windowed', '--name', 'ProtheusAutopilot',
                     '--icon', str(HERE / 'icon.ico'), '--splash', str(HERE / 'splash.png'),
                     *[a for src, dst in data for a in ('--add-data', f'{HERE / src};{dst}')],
-                    '--exclude-module', 'pytest', '--collect-all', 'ttkbootstrap', '--collect-submodules', 'anthropic', str(HERE / 'app.pyw')],
+                    '--exclude-module', 'pytest', '--collect-all', 'webview', '--collect-submodules', 'anthropic', str(HERE / 'app.py')],
                    cwd=HERE, check=True)
     print(HERE / 'dist' / 'ProtheusAutopilot.exe')

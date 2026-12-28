@@ -1,4 +1,4 @@
 openpyxl
-ttkbootstrap>=2.2
+pywebview>=6.0
 websocket-client>=1.8
 anthropic>=2.22
