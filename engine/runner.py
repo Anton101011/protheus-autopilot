@@ -9,10 +9,12 @@ from engine import cdp
 
 
 class Worker(threading.Thread):
-    def __init__(self, k, script, cmd, exe, profile, port, url='about:blank', tick=3, stall=180, headless=False, launch=True, armed=True, paused=False, seed=''):
+    def __init__(self, k, script, cmd, exe, profile, port, url='about:blank', tick=3, stall=180, headless=False, launch=True, armed=True, paused=False, seed='',
+                 queue=None, cmd_for=None):
         """launch=False：只连回已经开着的浏览器（工具重开时），连不上就显示断线，不自己开新窗口。
         armed=False：只打开、等登录，页面就绪也不开跑，等 go()。paused=True：关软件时暂停的，重开后仍暂停。
-        seed：注入前先执行的 JS（把软件里存的进度写回浏览器存储，已做的行不重做）。"""
+        seed：注入前先执行的 JS（把软件里存的进度写回浏览器存储，已做的行不重做）。
+        queue + cmd_for(rows)：共享队列，做完一批领下一批（cmd 不用）。"""
         super().__init__(daemon=True)
         self.k, self.script, self.cmd, self.exe, self.profile, self.port, self.url = k, script, cmd, exe, profile, port, url
         self.tick, self.stall, self.headless = tick, stall, headless
@@ -20,6 +22,7 @@ class Worker(threading.Thread):
         self._quit = self._issued = self._injected = self._closed = False
         self._paused, self.seed = paused, seed
         self._open, self._last_change, self._sig, self.armed = launch, time.time(), None, armed
+        self.queue, self.cmd_for, self.chunk, self._seen_run, self._t_issue = queue, cmd_for, None, False, 0
 
     @property
     def paused(self):
@@ -88,9 +91,34 @@ class Worker(threading.Thread):
                 if self.tab and not self.tab.alive():
                     self.tab, self.state, self._open, self._paused = None, 'paused', False, self._paused or self.armed   # 浏览器关了 → 自动暂停
                     self.ev('browser_closed', str(e)[:120])
+                    self._release()
                 else:
                     self.tab = None   # 标签页换了 / 连接断了：下一轮重连
             time.sleep(self.tick)
+
+    def _release(self):
+        if self.queue is not None and self.chunk is not None:
+            self.queue.release(self.k, set((self.prog or {}).get('fin', [])))
+            self.chunk, self._issued = None, False
+
+    def _issue(self, t, p):
+        """共享队列：这批跑完 → 交回结果、领下一批；没活了 → done。"""
+        if self.chunk is not None and self._issued:
+            if not (self._seen_run or time.time() - self._t_issue > 10):
+                return
+            self.queue.finish(self.k, set(p.get('fin', [])))
+            self.chunk = None
+        if self.chunk is None:
+            self.chunk = self.queue.take(self.k)
+        if self.chunk is None:
+            if self.state != 'done':
+                self.state = 'done'
+                self.ev('done', f"{p['done']}/{p['n']}")
+            return
+        t.eval(self.cmd_for(self.chunk))
+        self._issued, self._seen_run, self._t_issue = True, False, time.time()
+        self.state, self._last_change = 'running', time.time()
+        self.ev('start', f"rows {self.chunk[0]}–{self.chunk[-1]} ({len(self.chunk)})")
 
     def step(self):
         if not self.tab:
@@ -128,6 +156,7 @@ class Worker(threading.Thread):
         if sig != self._sig:
             self._sig, self._last_change = sig, time.time()
         if p['running']:
+            self._seen_run = True
             if time.time() - self._last_change > self.stall:
                 if self.state != 'stalled':
                     self.ev('stalled', f"row {p['cur']}")
@@ -138,6 +167,8 @@ class Worker(threading.Thread):
             self.state = 'paused'
         elif not self.armed:
             self.state = 'ready'
+        elif self.queue is not None:
+            self._issue(t, p)
         elif not self._issued:
             t.eval(self.cmd)
             self._issued, self.state, self._last_change = True, 'running', time.time()
