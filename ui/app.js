@@ -382,11 +382,12 @@ function renderChat() {
 async function ask(q) {
   q = q.trim();
   if (!q) return;
-  CHAT.push({ who: 'me', text: q }, { who: 'ai', text: t('ai_wait') });
+  const at = CHAT.push({ who: 'me', text: q }, { who: 'ai', text: t('ai_wait') }) - 1;   // 连着问时回答各回各的位置
   renderChat();
   const v = (VIEWS[VIEW].ctx || (() => ({ name: VIEW })))();
-  const r = S.ai.ready ? await API.ask(v, q, module_(), null) : { err: 'nokey' };
-  CHAT[CHAT.length - 1] = r.err ? { who: 'err', text: r.err === 'nokey' ? t('ai_nokey') : t('e_' + r.err, r.kw) } : r.blocked ? { who: 'ai',
+  const r = S.ai.ready ? await API.ask(v, q, module_(), null).catch((e) => ({ err: 'internal', kw: { e: String(e?.message || e) } }))
+    : { err: 'nokey' };
+  CHAT[at] = r.err ? { who: 'err', text: r.err === 'nokey' ? t('ai_nokey') : t('e_' + r.err, r.kw) } : r.blocked ? { who: 'ai',
       text: t('ai_blocked') }
     : { who: 'ai', text: r.answer, sources: r.sources };
   renderChat();

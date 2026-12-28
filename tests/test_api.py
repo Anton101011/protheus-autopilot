@@ -73,6 +73,25 @@ def test_ask_masks_and_gates(api, monkeypatch):
     assert api.history_q({'kind': 'answers'})[0]['q'].endswith('日期重叠怎么办')
 
 
+def test_answer_citing_a_retrieved_section_returns_it(api, monkeypatch):
+    """回答里引用了检索到的那一段（真实 AI 的常态）时也要正常返回，不能抛错让界面卡在「思考中」。"""
+    q, view = '被占用的记录怎么办?', {'name': 'dependentes'}
+    cited = ai.Brain('dependentes').context(q, view)[1][0]['id']
+    monkeypatch.setattr(ai, 'ask', lambda cfg, q, ctx, lang, hist=(), system=None: f'ok [{cited}]')
+    api.cfg['ai'] = {'provider': 'OpenAI', 'model': 'm', 'key': ai.protect('k')}
+    r = api.ask(view, q, 'dependentes')
+    assert not r['blocked'] and [s['id'] for s in r['sources']] == [cited]
+
+
+def test_unexpected_ask_error_is_logged_not_raised(api, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError('boom')
+    monkeypatch.setattr(ai, 'ask', boom)
+    api.cfg['ai'] = {'provider': 'OpenAI', 'model': 'm', 'key': ai.protect('k')}
+    r = api.ask({'name': 'dependentes'}, '被占用的记录怎么办?', 'dependentes')
+    assert r == {'err': 'internal', 'kw': {'e': 'boom'}} and 'RuntimeError' in (api.appdir / 'error.log').read_text(encoding='utf-8')
+
+
 def test_export_snapshot_prompts(api, tmp_path):
     p = api.export('xlsx', {'name': 'x', 'columns': ['a', 'b'], 'rows': [[1, 2]]}, str(tmp_path / 'x.xlsx'))
     assert openpyxl.load_workbook(p['path']).active['B2'].value == 2

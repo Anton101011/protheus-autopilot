@@ -338,6 +338,13 @@ class Api:
         return ''
 
     def ask(self, view, q, module='general', draft=None):
+        try:
+            return self._ask(view, q, module, draft)
+        except Exception as e:                       # 不能抛给界面：Promise 一 reject 就一直卡在「思考中」
+            self._log()
+            return {'err': 'internal', 'kw': {'e': str(e)[:300]}}
+
+    def _ask(self, view, q, module, draft):
         """view = 界面登记的「这页在显示什么」。发出前全部脱敏；和手册、数据都对不上的问题不调用 AI。"""
         q = (q or '').strip()
         tid = module if module in self.jobs else None
@@ -354,7 +361,7 @@ class Api:
             out = m.unmask(ai.ask(cfg, m.mask(q), m.mask(ctx), self.cfg['lang'], hist, system=ai.system_prompt(self.cfg['lang'], extra)))
         except ai.AIError as e:
             return {'err': 'ai', 'kw': {'e': str(e)}}
-        cited = {x for x in src if f"[{x['id']}]" in out} or src
+        cited = [x for x in src if f"[{x['id']}]" in out] or src
         sources = [{'id': s['id'], 'title': s['title'], 'text': s['text']} for s in ([s for s in brain.secs if f"[{s['id']}]" in out] or list(cited))]
         if draft is None:
             self.chat.append((q, out))

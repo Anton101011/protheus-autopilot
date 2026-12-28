@@ -126,6 +126,20 @@ def test_ai_drawer_reads_view(ui):
     ui.wait('document.querySelector("#chat").innerText.includes("不乱猜")')
 
 
+def test_ai_answer_never_stuck_on_thinking(ui):
+    """后端报错 / 桥接失败也要把「思考中」换成错误；连着问两个，回答各回各的位置。"""
+    ui.open('running', view='dependentes')
+    ui.click('#fab')
+    ui.js("""window.FAKE_API.ask = (v, q) => q === 'boom' ? Promise.reject(new Error('bridge down'))
+      : new Promise((r) => setTimeout(() => r({ blocked: false, answer: 'ans-' + q, sources: [] }), q === 'slow' ? 600 : 50))""")
+    for q in ('boom', 'slow', 'fast'):
+        ui.js(f'document.querySelector("#ai-q").value = "{q}"')
+        ui.click('#ai-send')
+    ui.wait('document.querySelector("#chat").innerText.includes("ans-slow")')
+    msgs = ui.js('[...document.querySelectorAll("#chat .msg")].map(m => m.innerText.trim().split("\\n")[0])')
+    assert msgs == ['boom', '出错了，详情已记到 error.log：bridge down', 'slow', 'ans-slow', 'fast', 'ans-fast']
+
+
 def test_languages(ui):
     for lang, title, word in (('pt', 'Protheus Piloto Automático', 'Painel'), ('en', 'Protheus Autopilot', 'Dashboard')):
         ui.open('running', lang, view='dependentes')
