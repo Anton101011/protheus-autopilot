@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from tasks.transfer import settings
 
-HERE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))   # 打包成 exe 后，JS 模板在临时解压目录
+HERE = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2])) / 'tasks' / 'transfer'   # exe 里在解压目录的 tasks/transfer
 SIZE = 20
 NEED = {'reg': 'Matricula', 'cpf': 'CPF', 'name': 'Nome…', 'fil': 'Filial PARA', 'cc': 'Centro de custo PARA'}
 OUT_COLS = ['组号 · Grupo', '执行结果 · Execução', '核查结果 · Conferência', '核查依据 · Evidência', '核查时间 · Data da conferência']

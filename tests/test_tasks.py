@@ -1,5 +1,7 @@
 """插件约定：按表头认流程、写回时目标文件被占用要报错。"""
 import msvcrt
+import sys
+from pathlib import Path
 
 import openpyxl
 import pytest
@@ -51,3 +53,15 @@ def test_writeback_locked(tmp_path):
             xl.save_copy(src, out, lambda wb: None)
         f.seek(0)
         msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def test_transfer_templates_found_in_exe_layout(monkeypatch):
+    """exe 里 sys._MEIPASS = 解压目录，结构和仓库根目录一样（tasks/transfer/*.js）。"""
+    import importlib
+    from tasks.transfer import core
+    monkeypatch.setattr(sys, '_MEIPASS', str(Path(__file__).resolve().parents[1]), raising=False)
+    try:
+        assert 'function' in importlib.reload(core)._t('run.js')
+    finally:
+        monkeypatch.undo()
+        importlib.reload(core)

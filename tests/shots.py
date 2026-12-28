@@ -257,7 +257,7 @@ def selftest_shot(exe=None):
     """exe（或源码）--selftest 的结果画成图。"""
     from PIL import Image, ImageDraw, ImageFont
     out = Path(tempfile.mkdtemp())
-    cmd = [str(exe)] if exe else [sys.executable, str(ROOT / 'app.pyw')]
+    cmd = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / 'app.pyw')]
     import openpyxl
     from tests.transfer.fixtures import make_xlsx
     wb = openpyxl.Workbook()
