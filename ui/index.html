@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protheus Autopilot</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><img src="../icon.png" alt=""><div><b data-t="title"></b><small data-t="sub"></small></div></div>
+  <nav id="nav" aria-label="menu"></nav>
+  <div class="aside-foot">
+    <div class="seg" id="langs" role="group" aria-label="language"></div>
+    <div class="row"><button class="btn ghost" id="btn-settings"></button><button class="btn ghost" id="btn-help"></button></div>
+  </div>
+</aside>
+<main id="main" tabindex="-1"></main>
+<button id="fab" aria-label="AI"></button>
+<section id="drawer" aria-label="AI">
+  <header><b data-t="ai_t"></b><span class="muted" id="ai-watch"></span><button class="icon" id="ai-close" aria-label="close"></button></header>
+  <div id="chat" aria-live="polite"></div>
+  <div id="quick"></div>
+  <form id="ai-form"><textarea id="ai-q" rows="2"></textarea><button class="btn pri" id="ai-send" type="submit"></button></form>
+</section>
+<dialog id="dlg"></dialog>
+<div id="toasts" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="vendor/echarts.min.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
+</body>
+</html>

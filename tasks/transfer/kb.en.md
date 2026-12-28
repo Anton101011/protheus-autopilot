@@ -1,6 +1,6 @@
 # Transfers
 
-Automates Protheus batch transfers (Personnel Management → **Transfers**, GPEA180) from an Excel list: splits it into groups of 20, generates the filter and a script that ticks, fills and confirms, checks person by person whether the transfer worked and writes the result back to Excel (with a Chinese/Portuguese summary). As in v2 it is **not fully automatic**: you filter and start each group, and **Transfer of Processes is always manual**.
+Automates Protheus batch transfers (Personnel Management → **Transfers**, GPEA180) from an Excel list, mode "By group": groups of 20. **In each group you only do the filter**; once the selection page is open the tool injects the script, ticks, fills, submits, handles popups by the rules, goes back to the main page to check registration by registration, writes the result to Excel (Chinese/Portuguese summary) and hands you the next group's filter. **Transfer of Processes is always manual**. You can open 1–3 windows, one group each.
 
 ![Transfers](ui_en_transfer.png)
 
@@ -12,12 +12,13 @@ The list needs the columns Matricula, CPF, Nome…, Filial PARA, Centro de custo
 
 ## Each group, step by step
 
-1. Select the group → "Copy filter" → in Protheus Transfers paste it into the filter expression and open the selection page.
-2. "Copy full script" → F12 → Console → Ctrl+V → Enter; or click "⚡ Inject into browser" to run it straight in the tool's browser (the first click opens the browser so you can log in). The script: ticks → Confirm → checks the count → fills Branch / CC / Dep. / Process → if someone errors, Cancel, exclude and start again → Confirm → popups → report → Exit.
-3. **Transfer of Processes: the script STOPS and waits.** Fill Period To / Payment Nr. To and click Confirm; the script carries on by itself.
-4. At the end: `copy(__run.json())` in the console → "Paste result → write Excel".
+1. Choose the list and the number of windows (1–3) and click "Start". Each window takes a group; its filter is already copied and the card shows "Waiting for your filter".
+2. In that window's Protheus Transfers, paste the filter and open the selection page. Only when it recognises the page and the people match does the tool inject the script: ticks → Confirm → checks the count → fills Branch / CC / Dep. / Process → if someone errors, Cancel, exclude and start again → Confirm → popups → report → Exit. Lost the clipboard? "Copy filter again".
+3. **Transfer of Processes: the card shows "Fill Transfer of Processes".** Fill Period To / Payment Nr. To and click Confirm; the tool carries on.
+4. After submitting, the card shows "Back to the main page to check": go back to the Transfers main page (search by Registration); the tool is "Checking", writes Excel and gives that window the next group.
+5. Don't want this group: "Skip group". Closed the browser by mistake: the group goes back to the queue; click "Open browser" and log in again. "Pause" stops at any time, "Resume" carries on.
 
-To exclude someone from the group, fill "Exclude registrations" before copying the script.
+To exclude people, fill "Exclude registrations" before starting. People already checked ✅ are never submitted again. Manual way: the table's "⋯" menu has "Copy filter", "Copy script" and "Paste console result".
 
 ## Confirm or Cancel: what to click on each screen
 
@@ -26,7 +27,7 @@ To exclude someone from the group, fill "Exclude registrations" before copying t
 | Selection (Transfers) | Confirm (the script clicks) → Transfer Data | Wrong count or wrong ticks → the script stops; click Cancel and redo the filter |
 | Transfer Data | All filled, no error → Confirm | Someone errors → Esc + Cancel (the system clears the ticks); exclude that person and tick again |
 | Confirm transfer? (irreversible) | Yes | Wrong list or data → No (your decision; the script never clicks No by itself) |
-| Dismissed. Continue? | Default: the script STOPS and asks. Dismissed people need no transfer | Transfer anyway: Yes and run `__y.resume()`. Do not transfer: No and run `__run.stop()` (then redo the group without that person) |
+| Dismissed. Continue? | Default: the script STOPS and asks. Dismissed people need no transfer | Transfer anyway: Yes, then "Done, continue". Do not transfer: No, then "Skip group" (then redo the group without that person) |
 | pending approval… Continue? | Yes (data pending approval is not transferred) | |
 | NCC fornecedores… atualizar? | Sim | |
 | Preparing files… Wait | Wait for it to go away. Do NOT click Cancel | |
@@ -37,9 +38,9 @@ To exclude someone from the group, fill "Exclude registrations" before copying t
 
 ## Settings: popup rules and steps
 
-"Settings" tab on the right. Popup rules: keyword (regular expression, case-insensitive) → action. Actions: yes (Yes/Sim), no (No/Não), continue (Continue/Continuar), ok, confirm, cancel, stop (stop and ask) or the exact button text. Popups with no rule always stop.
+"Settings → Transfers". Popup rules: keyword (regular expression, case-insensitive) → action. Actions: yes (Yes/Sim), no (No/Não), continue (Continue/Continuar), ok, confirm, cancel, stop (stop and ask) or the exact button text. Popups with no rule always stop and the card shows "Popup stopped": handle it on the page and click "Done, continue".
 
-Steps: each one is "automatic" or "wait for me". With "wait for me" the script tells you what to click and continues when it sees the next screen (or run `__run.next()`). Rules can be exported / imported (JSON) so the whole team uses the same set. Changed the settings? Copy the script again. When the script stops on a popup: handle it on the page and run `__y.resume()`.
+Steps: each one is "automatic" or "wait for me". With "wait for me" the card tells you what to click and continues when it sees the next screen (or click "Done, continue"). Rules can be exported / imported (JSON via the clipboard) so the whole team uses the same set. Changed settings apply from the next group.
 
 ## How the check result is decided
 
@@ -55,7 +56,7 @@ On the Transfers main page the script searches each registration (the search box
 
 ## Check and write back to Excel
 
-Go back to the Transfers main page. "Copy check script" (selected groups, all, or only the typed registrations; tick "⚡ Inject into browser" to run it directly) → console → Ctrl+V → Enter → `await __v.start({ limit: 3 })` to try; then `await __v.start()`. People already ✅ / ➖ are skipped (`redo: true` re-checks all). At the end: `copy(__v.json())` → "Paste result → write Excel".
+Each group is checked and written by itself after submitting; no script to copy. To check again: click groups in the table (Ctrl for several) → "Check selected", or "Check all", "Re-check pending", "Only these registrations". People already ✅ / ➖ are skipped. "Build summary Excel" at any time; if Excel has the file open the tool says so and retries later. A result run by hand in the console: `copy(__v.json())` → "Paste console result".
 
 ## Redo
 
@@ -68,8 +69,8 @@ Go back to the Transfers main page. "Copy check script" (selected groups, all, o
 | The search is set to "…" | Click ||| left of the search box and choose Registration / Matrícula |
 | Nobody was ticked | Check the filter and that you are on the selection page |
 | Count does not match | Read [go]: who is missing / extra. Cancel and redo |
-| Filter lost | Filter again and run the command shown (with skip) |
-| Unknown popup / stop rule | Handle it on the page and run `__y.resume()` |
+| Filter lost | Filter again and click "Done, continue" |
+| Unknown popup / stop rule | Handle it on the page and click "Done, continue" |
 | Fill error | The script excludes that person and starts again (up to 5 rounds) |
 
 Do not take a screenshot between copying and pasting: it replaces the clipboard.

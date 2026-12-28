@@ -212,3 +212,12 @@ def test_redo_and_verify_pending(job):
     assert new == [3] and transfer_job.core.group_people(job.state_, 3)[0]['reg'] == r[0]
     js = job.verify_script(pending=True)
     assert r[1] in js and r[0] not in js
+
+
+def test_empty_state_still_carries_rules(tmp_path, monkeypatch):
+    # 还没载名单时设置框也要拿到规则，否则保存会把规则清空
+    monkeypatch.setenv('PA_APPDIR', str(tmp_path / 'ad'))
+    ctx = SimpleNamespace(appdir=tmp_path / 'ad', desk=tmp_path, browsers={}, cfg={'lang': 'zh', 'browser': ''}, url='about:blank',
+                          save_cfg=lambda: None, on_written=lambda job, rows: None, clip=lambda s: None)
+    s = TransferJob(ctx).state()
+    assert s['n'] == 0 and s['cfg']['rules'] and s['cfg']['steps']['top'] == 'manual'

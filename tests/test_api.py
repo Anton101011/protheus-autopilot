@@ -101,4 +101,16 @@ def test_selftest_ok(tmp_path):
     r = subprocess.run([sys.executable, str(ROOT / 'app.py'), '--selftest', str(out), *map(str, sorted(G.glob('*_in.xlsx')))],
                        capture_output=True, text=True, encoding='utf-8', env={**os.environ, 'PA_APPDIR': str(tmp_path / 'ad')})
     txt = (out / 'selftest.txt').read_text(encoding='utf-8')
-    assert r.returncode == 0 and txt.startswith('OK') and 'afastamento' in txt and 'ui=' in txt, r.stderr + txt
+    assert r.returncode == 0 and txt.startswith('OK') and 'afastamento' in txt and 'ui=ok' in txt, r.stderr + txt
+
+
+def test_rules_roundtrip_through_clipboard(api, monkeypatch):
+    box = []
+    monkeypatch.setattr(api_mod, 'clip_set', box.append)
+    assert api.clipboard('{"x": 1}') == {'ok': True} and box == ['{"x": 1}']
+    cfg = {**api.jobs['transfer'].cfg, 'rules': [{'re': 'Period To', 'action': 'stop', 'zh': '期间', 'pt': 'Período'}]}
+    monkeypatch.setattr(api_mod, 'clip_get', lambda: json.dumps(cfg))
+    assert api.act('transfer', 'cfg_paste').get('ok')
+    assert api.jobs['transfer'].cfg['rules'][0]['re'] == 'Period To'
+    monkeypatch.setattr(api_mod, 'clip_get', lambda: 'not json')
+    assert api.act('transfer', 'cfg_paste')['err'] == 'bad_rules'

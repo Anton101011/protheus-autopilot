@@ -79,6 +79,10 @@ class Api:
     def clip(self, text):
         clip_set(text)
 
+    def clipboard(self, text):
+        clip_set(text)
+        return {'ok': True}
+
     def on_written(self, job, payload):
         """写回 Excel 之后，把这次运行的每行结果存进历史库（同一次运行覆盖更新）。"""
         started = datetime.fromtimestamp(getattr(job, 'started', None) or time.time()).strftime('%Y-%m-%d %H:%M:%S')
@@ -157,7 +161,7 @@ class Api:
         return self._call(go)
 
     def act(self, tid, action, args=None):
-        """动作分发。Job：set start card pause_all write copy paste log；调动另有 paste_table verify redo paste_result copy_script copy_filter cfg_set cfg_reset。"""
+        """动作分发。Job：set start card pause_all write copy paste log；调动另有 paste_table verify redo paste_result copy_script copy_filter cfg_set cfg_paste cfg_reset。"""
         j, a = self.jobs[tid], dict(args or {})
         r = self._act(j, tid, action, a)
         self.snap.pop(tid, None)                       # 动作之后马上给新状态
@@ -194,6 +198,11 @@ class Api:
                 return {'groups': j.redo(a.get('kinds', []), a.get('add', ''), a.get('ex', ''))}
             if action == 'cfg_set':
                 return j.set_cfg(a['cfg'])
+            if action == 'cfg_paste':
+                try:
+                    return j.set_cfg(json.loads(clip_get()))
+                except ValueError:
+                    raise JobError('bad_rules') from None
             if action == 'cfg_reset':
                 from tasks.transfer import settings
                 return j.set_cfg({**settings.DEFAULT, 'lang': j.cfg.get('lang', 'pt')})

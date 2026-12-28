@@ -363,7 +363,7 @@ class TransferJob:
     def state(self):
         st = self.state_
         if not st:
-            return {'id': 'transfer', 'xlsx': '', 'n': 0, 'groups': [], 'cards': [], 'msg': None, 'opts': self.opts}
+            return {'id': 'transfer', 'xlsx': '', 'n': 0, 'groups': [], 'cards': [], 'msg': None, 'opts': self.opts, 'cfg': self.cfg}
         badregs, redo, groups = {b.split()[1] for b in st['bad']}, st.get('redo_groups', {}), []
         tot = {v: 0 for v in KEYS.values()}
         now = {g: k for k, g in self.assigned.items()}

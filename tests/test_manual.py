@@ -1,4 +1,5 @@
 """三语手册：三个文件都生成；界面上的状态 / 按钮 / 模式名称都在本语言手册里；不含主机地址和 11 位数字。"""
+import json
 import re
 import os
 import subprocess
@@ -21,11 +22,13 @@ def out(tmp_path_factory):
 
 @pytest.mark.parametrize('lang', ['zh', 'pt', 'en'])
 def test_labels_in_manual(out, lang):
-    from engine.texts import LI, TX
     from tasks import ALL
     html = (out / f'manual_{lang}.html').read_text(encoding='utf-8')
     plain = re.sub(r'<[^>]+>', '', html).replace('&amp;', '&')
-    want = [v[LI[lang]].split('{')[0].split('·')[0].strip(' ▶') for k, v in TX.items() if k.startswith(('st_', 'b_', 'm_')) and k not in ('m_copy', 'm_paste', 'm_log')]
+    tx = (ROOT / 'ui' / 'i18n.js').read_text(encoding='utf-8')
+    tx = json.loads(tx[tx.index('{'):tx.rindex('}') + 1])
+    want = [v[('zh', 'pt', 'en').index(lang)].split('{')[0].split('·')[0].split('（')[0].split(' (')[0].strip(' ▶')
+            for k, v in tx.items() if k.startswith(('st_', 'b_', 'm_')) and k not in ('m_copy', 'm_paste', 'm_log', 'm_general', 'm_dashboard')]
     want += [t.NAME[lang] for t in ALL]
     miss = [w for w in want if w and w not in plain]
     assert not miss, miss
