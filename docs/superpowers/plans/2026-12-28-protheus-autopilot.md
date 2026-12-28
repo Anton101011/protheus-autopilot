@@ -21,7 +21,7 @@
 - Never click Confirm / Save / Calculate in recovery. Sensitive anomalies → 待人工确认, never modified.
 - Repo must never contain:
   - real data: xlsx outside `tests/golden` and `tests/data`, generated js;
-  - `default_url.txt`, or the string `cloudtotvs`;
+  - `default_url.txt`, or the Protheus cloud domain;
   - CPF-like 11-digit strings outside tests.
 
   `tools/guard.py` enforces this as the pre-commit hook and as a test.
@@ -56,8 +56,8 @@
 - [ ] Step 1: Write `tests/test_guard.py`. `scan` flags each of these:
   - `x.xlsx`
   - `default_url.txt`
-  - a file containing `je1.protheus.cloudtotvs.com.br`
-  - a file containing `12345678901` outside `tests/`
+  - a file containing the Protheus cloud host (built from parts in the test)
+  - a file containing an 11-digit number outside `tests/`
 
   It does not flag `tests/golden/a.xlsx`. Also: `test_repo_clean` runs `scan(git ls-files)` and expects `[]`.
 - [ ] Step 2: Run `python -m pytest tests -q`. Expected: guard tests FAIL (module missing); cdp and runner pass.
@@ -276,7 +276,7 @@
 
 **Files:**
 - Create: `manual/make.py` (A/manual/make.py style: one self-contained HTML per language from `manual/intro.<lang>.md` + `tasks/*/kb.<lang>.md` + `docs/acceptance/img/*.png` embedded as base64), `manual/intro.zh|pt|en.md`
-- Test: `tests/test_manual.py`: three files are generated; every status label in `texts.TX` appears; no `cloudtotvs` and no 11-digit numbers.
+- Test: `tests/test_manual.py`: three files are generated; every status label in `texts.TX` appears; no Protheus host and no 11-digit numbers.
 
 - [ ] Step 1: Test → FAIL.
 - [ ] Step 2: Implement.
