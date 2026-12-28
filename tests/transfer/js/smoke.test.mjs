@@ -15,6 +15,7 @@ test('verify loads', () => {
   const p = page();
   p.run(bundle({ files: ['verify_template.js'] }));
   assert.ok(p.win.__v);
+  assert.equal(p.run('JSON.stringify(__v.state())'), '{"running":false}');
 });
 
 test('language zh', () => {

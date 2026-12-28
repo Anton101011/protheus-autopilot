@@ -135,7 +135,10 @@
     return out.join('\n');
   }
 
-  window.__run = { start, next: () => { ctl.next = true; }, stop: () => { ctl.stopping = true; __t.stop?.(); __f.stop?.(); L('收到停止指令', 'Parada solicitada'); }, report,
+  // 只读状态：给桌面工具看进度（不改任何东西）
+  const state = () => ({ running: ctl.running, stage: last ? last.stage : '', group: window.__t?.GROUP ?? null,
+    halted: !!window.__y?.halted, top: !!dlgT(/^Transfer of Processes$/i) });
+  window.__run = { start, state, next: () => { ctl.next = true; }, stop: () => { ctl.stopping = true; __t.stop?.(); __f.stop?.(); L('收到停止指令', 'Parada solicitada'); }, report,
     all: () => JSON.parse(localStorage.getItem(STORE) || '{}'),
     json: () => JSON.stringify({ kind: 'transfer_run', data: JSON.parse(localStorage.getItem(STORE) || '{}') }) };
   L(`v2 已加载（第${window.__t?.GROUP}组）。过滤好以后：await __run.start()`, `v2 carregado (grupo ${window.__t?.GROUP}). Depois de filtrar: await __run.start()`);

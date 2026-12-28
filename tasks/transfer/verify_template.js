@@ -155,7 +155,7 @@
       `Resumo: ${t[K[1]]} pessoas; ✅ transferidos ${t[K[2]]}, ➖ desligados ${t[K[3]]}, ❌ não transferidos ${t[K[4]]}, ⚠/❓ a verificar ${t[K[5]]}, não conferidos ${t[K[6]]}`),
       ...(bad.length ? ['', T(`没转成功 / 要确认的（${bad.length}人）：`, `Não transferidos / a verificar (${bad.length}):`), ...bad] : [])].join('\n');
   }
-  window.__v = { start, stop: () => { ctl.stopping = true; L('收到停止指令（查完当前这个人停）', 'Parada solicitada (para após a pessoa atual)'); },
+  window.__v = { start, state: () => ({ running: ctl.running }), stop: () => { ctl.stopping = true; L('收到停止指令（查完当前这个人停）', 'Parada solicitada (para após a pessoa atual)'); },
     report, rows, all: load, clear: () => localStorage.removeItem(STORE),
     json: () => JSON.stringify({ kind: 'transfer_verify', data: Object.fromEntries(Object.entries(load()).filter(([k]) => PEOPLE[k])) }) };
   const gs = [...new Set(Object.values(PEOPLE).map((v) => v[2]))].sort((a, b) => a - b);

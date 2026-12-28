@@ -77,3 +77,17 @@ test('halted popup pauses run with message', { timeout: 20000 }, async () => {
   await run;
   assert.ok(finished(p));
 });
+
+test('state() reports running/stage/halted/top (read-only, for the desktop tool)', { timeout: 20000 }, async () => {
+  const p = setup();
+  const st = () => JSON.parse(p.run('JSON.stringify(__run.state())'));
+  assert.deepEqual(st(), { running: false, stage: '', group: 1, halted: false, top: false });
+  const run = p.run('__run.start()');
+  await sleep(50);
+  assert.equal(st().running, true);
+  p.run('window.haltedVal = "x"');
+  assert.equal(st().halted, true);
+  p.run('window.haltedVal = null');
+  await run;
+  assert.deepEqual(st(), { running: false, stage: 'done', group: 1, halted: false, top: false });
+});
