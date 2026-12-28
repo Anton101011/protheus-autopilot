@@ -15,10 +15,16 @@ ROOT = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
 KB = ROOT / 'tasks'   # 每个流程一份 tasks/<id>/kb.md（中 / 英 / 葡）
 
 
-def kb_text(tid=None):
-    """知识库 = 手册：通用部分 + 当前流程（没选流程时：全部流程），三种语言都放进去。"""
+def docs(tid=None):
+    """知识库 = 手册：通用部分 + 当前流程（没选流程时：全部流程），三种语言都放进去。→ [(来源名, 文本)]"""
     fs = sorted((ROOT / 'manual').glob('intro.*.md')) + sorted(KB.glob(f"{tid or '*'}/kb.*.md"))
-    return '\n\n'.join(f.read_text(encoding='utf-8') for f in fs)
+    return [(f.parent.name if f.parent.name != 'manual' else 'manual', f.read_text(encoding='utf-8')) for f in fs]
+
+
+def kb_text(tid=None):
+    return '\n\n'.join(t for _, t in docs(tid))
+
+
 # 名字 → (接口, base URL, 默认模型)；模型名在设置里可改
 PROVIDERS = {
     'Anthropic (Claude)': ('anthropic', '', 'claude-opus-5-5'),
@@ -30,7 +36,9 @@ PROVIDERS = {
     'Google Gemini': ('openai', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.5-flash'),
     'OpenAI 兼容（自定义）': ('openai', '', ''),
 }
-STOP = set('的了吗呢吧啊么怎办什为何这那是在我你他请能会要')   # 虚词：不参与检索
+STOP = set('的了吗呢吧啊么怎办什为何这那是在我你他请能会要')
+LSTOP = set('a an the of to in on at is are be do does did i me my we you it this that what why how when which who for with and or not can will '
+            'about write tell give o os as um uma de da do das dos em no na e é que por para com se eu me qual quando como onde porque'.split())   # 虚词：不参与检索
 LANG_NAME = {'zh': '简体中文', 'en': 'English', 'pt': 'português do Brasil'}
 
 
@@ -40,21 +48,34 @@ class AIError(Exception):
 
 # ---------- 切片 + 检索 ----------
 def chunks(text, size=800):
-    """按 ## / ### 标题切；一段太长再按空行切，每片 ≤ size 字（带上标题）。"""
+    """切片：先按 ## / ### 标题，再按空行分段；段落太长再按句子（。！？；.!?;）切；每片 ≤ size 字，都带上标题。"""
     out = []
     for sec in re.split(r'\n(?=###? )', text):
         head = sec.split('\n', 1)[0] if sec.startswith('##') else ''
         cur = ''
         for para in re.split(r'\n\s*\n', sec):
-            for i in range(0, len(para), size - 20):
-                piece = para[i:i + size - 20]
-                if cur and len(cur) + len(piece) > size:
-                    out.append(cur)
+            for piece in _sentences(para, size - len(head) - 2):
+                if cur and len(cur) + len(piece) + 1 > size:
+                    out.append(cur.strip())
                     cur = head + '\n' if head and not piece.startswith(head) else ''
-                cur += piece + '\n'
+                cur += piece + ('\n' if piece is not None else '')
         if cur.strip():
             out.append(cur.strip())
     return out
+
+
+def _sentences(para, size):
+    if len(para) <= size:
+        return [para]
+    out, cur = [], ''
+    for sn in re.split(r'(?<=[。！？；.!?;])\s*', para):
+        for i in range(0, max(1, len(sn)), size):           # 一句本身太长：硬切
+            part = sn[i:i + size]
+            if cur and len(cur) + len(part) > size:
+                out.append(cur)
+                cur = ''
+            cur += part
+    return out + [cur] if cur else out
 
 
 def tokens(s):
@@ -83,12 +104,20 @@ class Index:
                 df[t] = df.get(t, 0) + 1
         self.idf = {t: math.log(1 + (len(docs) - n + 0.5) / (n + 0.5)) for t, n in df.items()}
 
+    def scores(self, q):
+        qt = set(tokens(q)) - LSTOP
+        return [sum(self.idf.get(t, 0) * tf[t] * 2.5 / (tf[t] + 1.5 * (0.25 + 0.75 * n / self.avg)) for t in qt if t in tf)
+                for tf, n in zip(self.tf, self.len)]
+
+    def rank(self, q, k=4):
+        sc = self.scores(q)
+        return [i for i in sorted(range(len(self.docs)), key=lambda i: -sc[i])[:k] if sc[i] > 0]
+
+    def best(self, q):
+        return max(self.scores(q), default=0)
+
     def search(self, q, k=4):
-        qt = set(tokens(q))
-        score = [sum(self.idf.get(t, 0) * tf[t] * 2.5 / (tf[t] + 1.5 * (0.25 + 0.75 * n / self.avg)) for t in qt if t in tf)
-                 for tf, n in zip(self.tf, self.len)]
-        best = sorted(range(len(self.docs)), key=lambda i: -score[i])[:k]
-        return [self.docs[i] for i in best if score[i] > 0]
+        return [self.docs[i] for i in self.rank(q, k)]
 
 
 def row_context(q, res, data):
@@ -100,16 +129,47 @@ def row_context(q, res, data):
     return '\n'.join(json.dumps({'excel': {k: v for k, v in d.items() if k != 'key'}, 'result': res.get(d['row'])}, ensure_ascii=False) for d in hit)
 
 
-def system_prompt(lang):
+NAMES = {'manual': '手册 · Manual', 'afastamento': '请假录入 · Afastamentos', 'dependentes': '家属导入 · Dependentes',
+         'rescisao': '离职勾选 · Rescisões', 'transfer': '批量调动 · Transferências'}
+VIEWQ = re.compile(r'这页|此页|页面|看板|总结|汇总|本月|这个月|本周|多少|统计|趋势|this page|dashboard|summar|how many|total|trend|'
+                   r'esta p[aá]gina|painel|resum|quant|tend', re.I)
+MIN = 2.5     # 检索最高分低于这个 = 和手册无关（标准问答集里调出来的）
+
+
+class Brain:
+    """一次提问的知识：整本手册（按片编号 [K#]）+ 页面 / 行数据（[D#]）。数字只来自数据，不让 AI 算。"""
+    def __init__(self, tid=None):
+        self.secs = []
+        for src, text in docs(tid):
+            for c in chunks(text):
+                self.secs.append({'id': f'K{len(self.secs) + 1}', 'title': f"{NAMES.get(src, src)} · {c.split(chr(10))[0].strip('# ')}", 'text': c,
+                                  'own': src == tid})
+        self.idx = Index([(s['text'].split('\n')[0] + '\n') * 2 + s['text'] for s in self.secs])   # 标题算三遍：问到标题的那节排前面
+
+    def gate(self, q, view=None, rows=''):
+        """问题和手册、数据都对不上 → False：不调用 AI，直接说不知道。"""
+        return bool(rows) or bool(view and VIEWQ.search(q)) or self.idx.best(q) >= MIN
+
+    def context(self, q, view=None, rows=''):
+        sc = [x * (1.5 if s['own'] else 1) for x, s in zip(self.idx.scores(q), self.secs)]     # 当前流程的说明优先
+        hit = [i for i in sorted(range(len(sc)), key=lambda i: -sc[i])[:4] if sc[i] > 0]
+        data = [x for x in (json.dumps(view, ensure_ascii=False) if view else '', rows) if x]
+        ctx = '\n\n'.join(f"[{s['id']}] {s['text']}" for s in self.secs) + ''.join(f'\n\n[D{i}] {d}' for i, d in enumerate(data, 1))
+        return ctx, [self.secs[i] for i in hit]
+
+
+def system_prompt(lang, extra=''):
     return (f'You are the in-app support assistant of "Protheus Autopilot", a desktop tool that runs four TOTVS Protheus batch flows from Excel: '
             f'leave records (Leave File), dependants import + maintenance (Dependants), termination ticking (Supplemental Termination in Batches) and '
-            f'batch transfers (Transfers). Answer in {LANG_NAME[lang]}, briefly and concretely (steps, not essays). Use only the knowledge-base excerpts and '
-            f'row data given with the question; if they do not cover it, say so and suggest asking HR or the tool owner. '
+            f'batch transfers (Transfers). Answer in {LANG_NAME[lang]}, briefly and concretely (steps, not essays). Use only the manual excerpts [K#] '
+            f'and the data blocks [D#] given with the question, and cite them like [K3] or [D1] after each statement; if they do not cover it, say so '
+            f'and suggest asking HR or the tool owner. Copy numbers exactly from [D#]; never compute or estimate new numbers. Codes like P#1, R#2, '
+            f'CPF#3, CID#1 are anonymised people / registrations / CPFs / CIDs: use them as they are. '
             f'Never invent Protheus screens or data, and never advise changing sensitive cases (disability, unknown kinship, '
-            f'transfers, branch mismatch) or clicking Calculate / Confirm without a human check.')
+            f'transfers, branch mismatch) or clicking Calculate / Confirm without a human check.' + (f'\n\n{extra}' if extra else ''))
 
 
-def ask(cfg, question, context, lang, history=()):
+def ask(cfg, question, context, lang, history=(), system=None):
     """cfg = {'provider', 'base_url', 'model', 'key'}；history = [(问, 答)…]。返回回答文本，出错抛 AIError（带可读原因）。"""
     kind, base, model = PROVIDERS.get(cfg.get('provider'), PROVIDERS['OpenAI 兼容（自定义）'])
     base, model, key = cfg.get('base_url') or base, cfg.get('model') or model, cfg.get('key') or ''
@@ -117,7 +177,7 @@ def ask(cfg, question, context, lang, history=()):
         raise AIError('no API key / model — ⚙')
     msgs = [m for q, a in history for m in ({'role': 'user', 'content': q}, {'role': 'assistant', 'content': a})]
     msgs.append({'role': 'user', 'content': f'<context>\n{context}\n</context>\n\n{question}'})
-    return (_anthropic if kind == 'anthropic' else _openai)(base, model, key, system_prompt(lang), msgs)
+    return (_anthropic if kind == 'anthropic' else _openai)(base, model, key, system or system_prompt(lang), msgs)
 
 
 def _anthropic(base, model, key, system, msgs):

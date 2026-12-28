@@ -1,0 +1,45 @@
+{
+  "general": {
+    "system": "Be practical: the user is an HR operator in front of Protheus. Prefer numbered steps. When something needs a human decision, say who should decide.",
+    "quick": [
+      {"zh": "解释这页", "pt": "Explicar esta página", "en": "Explain this page"},
+      {"zh": "下一步该做什么？", "pt": "O que faço agora?", "en": "What should I do next?"}
+    ]
+  },
+  "afastamento": {
+    "system": "Leave File flow. Overlap, existing record and CID problems are the usual causes; explain which Excel column to check before suggesting a rerun.",
+    "quick": [
+      {"zh": "失败的几条为什么失败？", "pt": "Por que as linhas falharam?", "en": "Why did the failed rows fail?"},
+      {"zh": "日期重叠怎么处理？", "pt": "Como tratar sobreposição?", "en": "How do I handle overlaps?"}
+    ]
+  },
+  "dependentes": {
+    "system": "Dependants flow. Disability / No Age Limit, empty or unknown Kinship, transfer and branch mismatch are sensitive: never suggest changing them, only explain why a person must check.",
+    "quick": [
+      {"zh": "待人工确认的有哪些原因？", "pt": "Quais os motivos de revisão manual?", "en": "Why are rows waiting for a manual check?"},
+      {"zh": "被占用的记录怎么办？", "pt": "E os registros bloqueados?", "en": "What about locked records?"}
+    ]
+  },
+  "rescisao": {
+    "system": "Termination ticking flow. The tool never clicks Calculate and never unticks anyone; remind the user to review before calculating.",
+    "quick": [
+      {"zh": "没找到的人怎么办？", "pt": "E quem não foi encontrado?", "en": "What about people not found?"},
+      {"zh": "勾完之后做什么？", "pt": "O que fazer depois de marcar?", "en": "What do I do after ticking?"}
+    ]
+  },
+  "transfer": {
+    "system": "Transfers flow (B mode): the user filters each group, the tool does the rest; Transfer of Processes is always manual; unknown popups always stop.",
+    "quick": [
+      {"zh": "这组为什么停下了？", "pt": "Por que este grupo parou?", "en": "Why did this group stop?"},
+      {"zh": "未转岗的人怎么补做？", "pt": "Como refazer os não transferidos?", "en": "How do I redo the ones not transferred?"}
+    ]
+  },
+  "dashboard": {
+    "system": "Dashboard and history. Numbers come only from [D#] blocks: quote them exactly with their period. Structure: 1) headline numbers 2) what stands out 3) what to check next.",
+    "quick": [
+      {"zh": "写一份这段时间的总结", "pt": "Escreva um resumo do período", "en": "Write a summary of this period"},
+      {"zh": "异常分析：哪些问题最多？", "pt": "Análise: quais problemas mais aparecem?", "en": "Which problems show up most?"},
+      {"zh": "和上一段时间比怎么样？", "pt": "Comparado ao período anterior?", "en": "Compared with the previous period?"}
+    ]
+  }
+}
