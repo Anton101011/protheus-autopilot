@@ -276,7 +276,7 @@ async function bailOut() {
         L(T('  弹窗：', '  popup: ', '  janela: ') + t);
         // 问「不保存退出/放弃修改？」→ Yes；问「要保存吗？」→ No；其他提示 → Close/OK
         // 「There are changes not saved in the form!」→ Exit page（绝不点 Save / Continue editing）
-        const b = /without sav|sem salvar|not saved|não salv|discard|descart|abandon|lose|perder/i.test(t) ? by(/^(yes|sim|exit page|exit|sair( da página| da pagina)?|abandonar|descartar|discard)$/i)
+        const b = /without sav|sem salvar|not saved|não salv|discard|descart|abandon|\blose\b|perder/i.test(t) ? by(/^(yes|sim|exit page|exit|sair( da página| da pagina)?|abandonar|descartar|discard)$/i)
           : /save|salvar|gravar/i.test(t) ? by(/^(no|não|nao)$/i) : by(/^(close|fechar|ok)$/i);
         if (b) { click1(inner(b)); await waitFor(() => !popup(), 6000); await sleep(800); } else key(document.activeElement || document.body, 'Escape');
       } else if (mGrid()) {

@@ -1,0 +1,122 @@
+<!doctype html><meta charset="utf-8"><title>fake Leave File</title>
+<style>
+body{font:13px sans-serif;margin:8px}wa-dialog{display:block;border:1px solid #9ab;margin:6px;padding:6px;background:#fff}
+wa-dialog.pop{position:fixed;left:260px;top:90px;width:520px;box-shadow:0 4px 18px #0004;z-index:5}wa-dialog.maint{position:fixed;left:30px;top:60px;width:900px;z-index:3}
+wa-tgrid{display:block;margin:4px 0}wa-button{display:inline-block;margin:4px;min-width:70px;min-height:22px}wa-text-input{display:inline-block;width:260px;height:24px}
+</style>
+<script>
+// 假的 Protheus Leave File（全部假数据）：主表搜工号 → Maintenance → 双击格子编辑 → Confirm。行为照着真页面做，给页面脚本做回归测试。
+window.clicks = []; window.edits = 0; window.log = [];
+const def = (tag, render, proto = {}) => customElements.define(tag, class extends HTMLElement {
+  connectedCallback() { if (!this.shadowRoot) render(this, this.attachShadow({ mode: 'open' })); } });
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+def('wa-button', (h, r) => { r.innerHTML = `<button style="padding:3px 10px">${h.getAttribute('caption')}</button>`;
+  h.addEventListener('click', () => { clicks.push(h.getAttribute('caption')); h.onpress && h.onpress(); }); });
+def('wa-dialog', (h, r) => { r.innerHTML = '<slot></slot>'; });
+def('wa-text-input', (h, r) => { r.innerHTML = `<input style="width:220px" placeholder="${h.dataset.ph || ''}"><slot></slot>`; });
+// 格子编辑器：输入框在组件 shadow 里；数字格只认 selectAll + insertKey（和真页面一样）
+customElements.define('wa-cell', class extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<input style="width:100%;box-sizing:border-box">'; }
+  get inp() { return this.shadowRoot.querySelector('input'); }
+  get value() { return this._v ?? this.inp.value; } set value(v) { this._v = v; }
+  selectAll() { this.inp.value = ''; this._v = ''; } insertKey(c) { this.inp.value += c; this._v = this.inp.value; }
+});
+def('wa-tgrid', (h, r) => {
+  r.innerHTML = `<style>td,th{border:1px solid #ccd;padding:2px 6px;height:18px;min-width:40px}tr.selected-row{background:#cde}</style>
+    <table><thead><tr>${h.dataset.cols.split(',').map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody></tbody></table>
+    <div class="horizontal-scroll" tabindex="0" style="height:4px"></div>`;
+  r.addEventListener('click', (e) => { const tr = e.target.closest?.('tbody tr'); if (!tr) return;
+    r.querySelectorAll('tr').forEach((x) => x.classList.remove('selected-row')); tr.classList.add('selected-row'); });
+  r.addEventListener('dblclick', (e) => { const td = e.target.closest?.('td'); if (td && h.onedit) h.onedit(td); });
+  r.querySelector('.horizontal-scroll').addEventListener('keydown', (e) => h.onkey && h.onkey(e.key));
+});
+const setRows = (g, rows) => { g.shadowRoot.querySelector('tbody').innerHTML = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join(''); };
+const cols = (g) => [...g.shadowRoot.querySelectorAll('th')].map((x) => x.textContent);
+const mdy = (iso) => { const [y, m, d] = iso.split('-'); return `${m}/${d}/${y}`; };
+const addDays = (s, n) => { const [m, d, y] = s.split('/').map(Number); const t = new Date(Date.UTC(y, m - 1, d + n - 1));
+  return `${String(t.getUTCMonth() + 1).padStart(2, '0')}/${String(t.getUTCDate()).padStart(2, '0')}/${t.getUTCFullYear()}`; };
+const pop = (text, buttons, on) => { const p = el(`<wa-dialog class="pop"><p>${text}</p>${buttons.map((b) => `<wa-button caption="${b}"></wa-button>`).join('')}</wa-dialog>`);
+  document.body.append(p); p.querySelectorAll('wa-button').forEach((b) => { b.onpress = () => { p.remove(); on && on(b.getAttribute('caption')); }; }); return p; };
+const CODES = { '001': 'DOENCA ATE 15 DIAS', '002': 'ACIDENTE TRABALHO', '004': 'ATESTADO MEDICO' };
+const ICD = ['A08.3', 'A08.4', 'B30.1', 'J06.9', 'M54.5'];
+const main = () => document.getElementById('main'), grid = () => main().querySelector('wa-tgrid');
+let PEOPLE = [];
+window.setup = (people, opt = {}) => { PEOPLE = people; window.opt = opt; window.locks = opt.locks || 0; showMain(people); };
+const showMain = (list) => setRows(grid(), list.map((p) => [`<img src="${p.legend || 'br_verde'}.png" width="10" height="10">`, p.branch, p.reg, p.name]));
+
+function search() {
+  const inp = main().querySelector('wa-text-input'), v = inp.shadowRoot.querySelector('input').value.trim();
+  setTimeout(() => showMain(PEOPLE.filter((p) => p.reg === v)), 300);
+}
+function openMaint() {
+  const tr = grid().shadowRoot.querySelector('tr.selected-row'); if (!tr) return;
+  const p = PEOPLE.find((x) => x.reg === tr.children[2].textContent && x.branch === tr.children[1].textContent);
+  main().setAttribute('blocked', '');
+  const m = el(`<wa-dialog class="maint"><b>Maintenance · ${p.name}</b>
+    <wa-tgrid data-cols="Sequence,Absence Code,Description,Leave Dt.,Days No.,End Leav.Dt.,Int.Cod.Des."></wa-tgrid>
+    <wa-button caption="Confirm"></wa-button><wa-button caption="Close"></wa-button></wa-dialog>`);
+  document.body.append(m);
+  const g = m.querySelector('wa-tgrid'), C = cols(g);
+  const recs = p.recs.map((r) => [r.seq, r.aus, CODES[r.aus] || '', r.dt, String(r.dias), r.fim, r.cid || '']);
+  const draw = () => setRows(g, recs.length ? recs : [['', '', '', '', '', '', '']]);
+  setTimeout(draw, 200);
+  let dirty = false;
+  g.onkey = (k) => { if (k !== 'ArrowDown') return; const sel = g.shadowRoot.querySelector('tr.selected-row');
+    if (sel && sel === g.shadowRoot.querySelector('tbody tr:last-child') && sel.children[1].textContent) {
+      recs.push([String(recs.length + 1).padStart(3, '0'), '', '', '', '', '', '']); draw(); } };
+  const row = (td) => [...g.shadowRoot.querySelectorAll('tbody tr')].indexOf(td.parentNode);
+  const commit = (i, name, v) => {
+    if (!recs.length) recs.push(['', '', '', '', '', '', '']);
+    const r = recs[i]; r[C.indexOf(name)] = v; dirty = true; window.edits++;
+    if (!r[0]) r[0] = '001';
+    if (name === 'Absence Code') { if (!CODES[v]) { draw(); return pop(`Absence code ${v} not registered in table RCM`, ['Close']); } r[2] = CODES[v]; }
+    if (name === 'Leave Dt.' && v.startsWith('11/')) { draw(); return pop('This is a closed period. Do you want to continue?', ['Yes', 'No']); }
+    if (name === 'Days No.') r[5] = addDays(r[3], +v);
+    draw();
+  };
+  g.onedit = (td) => {
+    const name = C[td.cellIndex], i = row(td); if (name === 'Sequence' || name === 'Description' || name === 'End Leav.Dt.') return;
+    const b = td.getBoundingClientRect(), ed = document.createElement('wa-cell');
+    ed.style.cssText = `position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;z-index:9`;
+    document.body.append(ed);
+    ed.inp.value = td.textContent;
+    ed.inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { const v = ed.inp.value.trim(); ed.remove(); commit(i, name, v); }
+      if (e.key === 'F3' && name === 'Int.Cod.Des.') icd((code) => { ed.remove(); commit(i, name, code); });
+    });
+  };
+  m.querySelector('[caption=Confirm]').onpress = () => {
+    if (window.locks > 0) { window.locks--; return pop('The record number 12 of File SRA is blocked by another User. User name: maria.teste', ['Close']); }
+    p.recs = recs.map((r) => ({ seq: r[0], aus: r[1], dt: r[3], dias: +r[4], fim: r[5], cid: r[6] })); window.saved = (window.saved || 0) + 1;
+    pop('Success record changed', ['Close'], () => { m.remove(); main().removeAttribute('blocked'); });
+  };
+  m.querySelector('[caption=Close]').onpress = () => {
+    const close = () => { m.remove(); main().removeAttribute('blocked'); };
+    if (!dirty) return close();
+    pop('There are changes not saved in the form!', ['Exit page', 'Continue editing'], (c) => c === 'Exit page' && close());
+  };
+}
+// F3 → Standard Query - ICD：搜索（带点）→ 第一行 → OK 把代码写回格子
+function icd(done) {
+  const d = el(`<wa-dialog class="pop"><b>Standard Query - ICD</b><br><wa-text-input data-ph="Search (I.C.D.)"><button class="button-image">🔍</button></wa-text-input>
+    <wa-tgrid data-cols="I.C.D.,Description"></wa-tgrid><wa-button caption="OK"></wa-button><wa-button caption="Cancel"></wa-button></wa-dialog>`);
+  document.body.append(d);
+  const g = d.querySelector('wa-tgrid'), ti = d.querySelector('wa-text-input');
+  setTimeout(() => setRows(g, ICD.map((c) => [c, 'DOENCA ' + c])), 100);
+  ti.querySelector('button').onclick = () => { const q = ti.shadowRoot.querySelector('input').value.trim().toUpperCase();
+    setRows(g, ICD.filter((c) => c >= q).map((c) => [c, 'DOENCA ' + c])); };
+  d.querySelector('[caption=OK]').onpress = () => { const tr = g.shadowRoot.querySelector('tbody tr.selected-row') || g.shadowRoot.querySelector('tbody tr');
+    d.remove(); done(tr.children[0].textContent); };
+  d.querySelector('[caption=Cancel]').onpress = () => d.remove();
+}
+addEventListener('DOMContentLoaded', () => {
+  const ti = main().querySelector('wa-text-input');
+  const inp = () => ti.shadowRoot.querySelector('input');
+  setTimeout(() => inp().addEventListener('change', () => { const v = inp().value.trim(); setTimeout(() => { inp().value = v.padEnd(8); }, 150); }), 0);
+  ti.querySelector('button').onclick = search;
+  main().querySelector('[caption=Maintenance]').onpress = openMaint;
+});
+</script>
+<wa-dialog id="main"><b>Leave File</b><br>
+<wa-text-input data-ph="Search (Registration)"><button class="button-image">🔍</button></wa-text-input>
+<wa-tgrid data-cols=",Branch,Registration,Name"></wa-tgrid><wa-button caption="Maintenance"></wa-button></wa-dialog>

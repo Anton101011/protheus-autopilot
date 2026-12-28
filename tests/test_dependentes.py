@@ -83,3 +83,31 @@ def test_sensitive_untouched(tab, dep, why):
     assert r['status'] == '待人工确认' and why in r['reason']
     assert 'Confirm' not in ev(tab, 'clicks') and ev(tab, 'window.edits') == 0
     assert ev(tab, "document.querySelectorAll('wa-dialog.pop').length") == 0
+
+
+KID = ['01', 'FILHO TESTE', 'F - Child', '01/01/2020', 'No', '', '', 'Not Dependent']
+EVA = [{'row': 6, 'key': '6', 'name': 'EVA TESTE CINCO', 'filial': '0105', 'admit': ''}]
+
+
+def full_run(tab, locks=0):
+    ev(tab, 'localStorage.clear()')
+    ev(tab, task.script(EVA, 'run', 'zh', '_f'))
+    ev(tab, f"clicks.length = 0; flow({json.dumps(KID)}, {{full: true, locks: {locks}}})")
+    ev(tab, task.cmd('run', [6]), wait=True, timeout=300)
+    return ev(tab, 'window.__a.results.get(6)')
+
+
+def test_full_run_to_confirm(tab):
+    """正常走完：搜索 → F11 导入 → Branch → 改 eSoc 03、Fam.Al Up to 14（6 岁的孩子）→ Confirm → Success。"""
+    r = full_run(tab)
+    assert r['status'] == '成功' and 'eSoc 空→03' in r['nota'] and 'Up to 14' in r['nota'], r
+    assert ev(tab, 'window.saved') == 1 and ev(tab, "clicks.filter((c) => c === 'Confirm').length") == 1
+    assert ev(tab, "document.querySelectorAll('wa-dialog.pop').length") == 0
+
+
+def test_locked_by_other_user_retried(tab):
+    """Confirm 提示记录被别人占用 → 只点 Close 关掉现场 → 跳过 → 最后重试成功（F11 这次提示已存在）。"""
+    r = full_run(tab, locks=1)
+    assert r['status'] == '成功' and '已存在' in r['nota'], r
+    c = ev(tab, 'clicks')
+    assert c.count('Confirm') == 2 and ev(tab, 'window.saved') == 1 and 'Save' not in c

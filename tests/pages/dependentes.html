@@ -7,15 +7,19 @@ def('wa-button', (h, r) => { r.innerHTML = `<button>${h.getAttribute('caption')}
 def('wa-tgrid', (h, r) => { r.innerHTML = `<table><thead><tr>${h.dataset.cols.split(',').map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody></tbody></table><div class="horizontal-scroll"></div>`; });
 def('wa-text-input', (h, r) => { r.innerHTML = `<input placeholder="${h.dataset.ph || 'Search (Column): Name'}">`; });
 def('wa-dialog', (h, r) => { r.innerHTML = '<slot></slot>'; });
+def('wa-say', (h, r) => { r.textContent = h.dataset.t; });   // 弹窗文字（真页面的文字也在组件 shadow 里）
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
 const rowsOf = (g, data) => { g.shadowRoot.querySelector('tbody').innerHTML = data.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
   g.shadowRoot.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => {
     g.shadowRoot.querySelectorAll('tr').forEach((x) => x.classList.remove('selected-row')); tr.classList.add('selected-row'); })); };
 // 完整维护流程（假数据）：主表一行 → Maintenance → Branch 搜索 → OK → 家属表（一个 No Age Limit 的孩子）
-window.flow = (dep) => {
-  window.edits = 0;
+// opt.full：整条流程（搜索 → F11 → 维护 → 双击编辑 → Confirm → Success）；opt.locks：前几次 Confirm 提示记录被别人占用
+window.flow = (dep, opt = {}) => {
+  window.edits = 0; window.saved = 0; window.f11 = 0; window.locks = opt.locks || 0;
   const g = document.querySelector('#main wa-tgrid');
-  rowsOf(g, [['0105', '990006', 'EVA TESTE CINCO']]);
+  const ALL = [['0105', '990006', 'EVA TESTE CINCO'], ['0101', '990007', 'RUI TESTE SEIS']];
+  rowsOf(g, opt.full ? ALL : [ALL[0]]);
+  if (opt.full) full(g, ALL);
   document.querySelector('[caption=Maintenance]').onpress = () => {
     const b = el(`<wa-dialog class="pop"><wa-text-input data-ph="Code"><button class="button-image">🔍</button></wa-text-input>
       <wa-tgrid data-cols="Code,Description"></wa-tgrid><wa-button caption="OK"></wa-button><wa-button caption="Cancel"></wa-button></wa-dialog>`);
@@ -31,11 +35,37 @@ window.flow = (dep) => {
         <wa-button caption="Confirm"></wa-button><wa-button caption="Close"></wa-button></wa-dialog>`);
       document.body.append(m);
       const mg = m.querySelector('wa-tgrid');
-      setTimeout(() => { rowsOf(mg, [dep]); mg.shadowRoot.addEventListener('dblclick', () => window.edits++); }, 0);
+      setTimeout(() => { rowsOf(mg, [dep]); mg.shadowRoot.addEventListener('dblclick', (e) => { window.edits++; if (opt.full) edit(mg, e.target.closest('td')); }); }, 0);
       m.querySelector('[caption=Close]').onpress = () => m.remove();
+      if (opt.full) m.querySelector('[caption=Confirm]').onpress = () => {
+        if (window.locks > 0) { window.locks--; return popup('The record number 12 of File SRA is blocked by another User. User name: maria.teste', ['Close']); }
+        window.saved++; popup('Success record changed', ['Close'], () => m.remove());
+      };
     };
   };
 };
+const popup = (text, bs, on) => { const p = el(`<wa-dialog class="pop"><wa-say data-t="${text}"></wa-say>${bs.map((b) => `<wa-button caption="${b}"></wa-button>`).join('')}</wa-dialog>`);
+  document.body.append(p); p.querySelectorAll('wa-button').forEach((b) => { b.onpress = () => { p.remove(); on && on(); }; }); };
+// 整条流程用：搜索框按姓名过滤，F11 弹导入结果（第一次 Importados，之后 Já existem）
+function full(g, ALL) {
+  const ti = document.querySelector('#main wa-text-input'), inp = ti.shadowRoot.querySelector('input');
+  ti.querySelector('button').onclick = () => { const q = inp.value.trim(); rowsOf(g, []); setTimeout(() => rowsOf(g, ALL.filter((r) => r[2].startsWith(q))), 300); };
+  g.shadowRoot.querySelector('.horizontal-scroll').onkeydown = (e) => { if (e.key !== 'F11') return;
+    const d = el(`<wa-dialog class="pop"><wa-say data-t="${window.f11++ ? 'Já existem dependentes para 990006' : 'Dependentes Importados: 990006 01 FILHO TESTE'}"></wa-say><wa-button caption="Fechar"></wa-button></wa-dialog>`);
+    document.body.append(d); d.querySelector('wa-button').onpress = () => d.remove(); };
+}
+// 双击格子：eSoc 是输入框，IT Dep / Fam.Al 是下拉框；Enter 写回格子
+const OPTS = { 'Fam.Al. D.C.': ['1 - Up to 21', '2 - Up to 14', '3 - Not Dependent', '4 - No Age Limit'], 'IT Dep. Type': ['1 - Dependent', '2 - Not Dependent'] };
+function edit(g, td) {
+  const name = [...g.shadowRoot.querySelectorAll('th')][td.cellIndex].textContent, b = td.getBoundingClientRect();
+  if (!['eSoc Dp Tp', 'Fam.Al. D.C.', 'IT Dep. Type'].includes(name)) return;
+  const ed = document.createElement(OPTS[name] ? 'select' : 'input');
+  if (OPTS[name]) ed.innerHTML = OPTS[name].map((o, i) => `<option value="${i + 1}">${o}</option>`).join('');
+  ed.style.cssText = `position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;z-index:9`;
+  document.body.append(ed);
+  ed.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return;
+    td.textContent = OPTS[name] ? ed.selectedOptions[0].text.replace(/^\d+ - /, '') : ed.value.trim(); ed.remove(); });
+}
 window.scene = (name) => {
   document.querySelectorAll('wa-dialog.pop').forEach((d) => d.remove());
   if (name === 'branch') {         // Branch 窗口：OK 会进维护页（不该点），Cancel 关掉
