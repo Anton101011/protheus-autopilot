@@ -27,7 +27,7 @@ Se não reconhecer, aparece a lista de cabeçalhos esperados de cada fluxo.
 ## Passo a passo (Afastamentos / Dependentes / Rescisões)
 
 1. **Escolher planilha**. No topo aparecem o fluxo, a quantidade e as linhas; em "Intervalo" dá para fazer só parte (Da linha / até / Máx. / Só as linhas).
-2. Escolha a **Ação** (modo) e o número de **Janelas** e clique em **Abrir navegador**. Na primeira vez entre em cada janela: **escolha o idioma English no login** e abra a tela do fluxo.
+2. Escolha a **Ação** (modo) e o número de **Janelas** e clique em **Abrir navegador**. Na primeira vez entre em cada janela: **escolha o idioma English no login** e abra a tela do fluxo. Se o navegador abrir uma página em branco, digite o endereço do Protheus da empresa; a ferramenta guarda o endereço.
 3. Com o cartão em **Pronto**, clique em **▶ Iniciar**. Ou clique direto em "▶ Iniciar": as janelas ainda fechadas abrem e começam assim que ficam prontas.
 4. A planilha resumo é salva a cada 3 minutos e no fim: `<nome>_resultado.xlsx` (conferência: `<nome>_复核_resultado.xlsx`). Também dá para clicar em **Gerar planilha resumo** a qualquer momento.
 

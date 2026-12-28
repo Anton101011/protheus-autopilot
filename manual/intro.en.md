@@ -27,7 +27,7 @@ If no flow matches, a message lists the headers each flow expects.
 ## Step by step (Leave / Dependants / Termination)
 
 1. **Choose Excel**. The top shows the flow, the count and the Excel rows; under "Range" you can do only part of it (From row / to / Max / Only rows).
-2. Choose the **Action** (mode) and the number of **Windows**, click **Open browser**. The first time, log in in each window: **pick English as the language at login** and open the flow's page.
+2. Choose the **Action** (mode) and the number of **Windows**, click **Open browser**. The first time, log in in each window: **pick English as the language at login** and open the flow's page. If the browser opens a blank page, type your company's Protheus address; the tool remembers it.
 3. When the card says **Ready**, click **▶ Start**. Or click "▶ Start" straight away: closed windows open and start as soon as they are ready.
 4. The summary Excel is saved every 3 minutes and at the end: `<name>_resultado.xlsx` (check mode: `<name>_复核_resultado.xlsx`). You can also click **Build summary Excel** at any time.
 
