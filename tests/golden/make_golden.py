@@ -43,6 +43,41 @@ def dependentes():
     core.writeback_copy(P('dependentes', 'in.xlsx'), json.dumps({'results': res}, ensure_ascii=False), P('dependentes', 'out.xlsx'))
 
 
+def afastamento():
+    from datetime import datetime
+    wb = openpyxl.Workbook()
+    wb.active.title = 'Resumo'
+    ws = wb.create_sheet('Lançamentos')
+    ws.append(['Lote', 'Matrícula', 'Colaborador', 'Código Ausência', 'Data Afastamento', 'Dias', 'Data Fim', 'CID', 'Status'])
+    rows = [(1, '000101', 'FULANO A', '004', datetime(2026, 11, 28), 4, datetime(2026, 12, 1), 'R51', 'PRONTO'),
+            (1, '000101', 'FULANO A', '004', datetime(2026, 12, 5), 2, datetime(2026, 12, 6), '', 'PRONTO'),
+            (1, '000102', 'FULANO B', '004', datetime(2026, 11, 20), 5, datetime(2026, 11, 24), '', 'PRONTO'),
+            (2, '000103', 'FULANO C', '004', datetime(2026, 11, 2), 1, datetime(2026, 11, 2), 'B301', 'PRONTO'),
+            (2, '000104', 'FULANO D', '004', datetime(2026, 11, 3), 2, datetime(2026, 11, 4), 'B301', 'PRONTO'),
+            (2, '000105', 'FULANO E', '004', datetime(2026, 11, 6), 3, datetime(2026, 11, 8), '', 'PRONTO'),
+            (3, '000106', 'FULANO F', '004', datetime(2026, 11, 9), 1, datetime(2026, 11, 9), '', 'PRONTO'),
+            (3, '000107', 'FULANO G', '004', datetime(2026, 11, 10), 1, datetime(2026, 11, 10), '', 'ERRO')]
+    for r in rows:
+        ws.append(list(r))
+    wb.save(P('afastamento', 'in.xlsx'))
+    t = '28/12/2026, 10:00:00'
+    res = {'2': {'r': 2, 'status': 'ok', 'det': 'Seq 001, 11/28/2026, 4 天 → 12/01/2026', 't': t},
+           '3': {'r': 3, 'status': 'exists', 'det': '系统已有 004 12/05/2026（Sequence 002），没新增', 't': t},
+           '4': {'r': 4, 'status': 'overlap', 'det': '和已有记录 Seq 001（004 11/19/2026~11/21/2026）日期重叠，没新增', 't': t},
+           '5': {'r': 5, 'status': 'fail', 'det': 'CID B301 直接输入也没成功（没保存）', 't': t},
+           '6': {'r': 6, 'status': 'ok', 'det': 'Seq 003', 't': t}, '7': {'r': 7, 'status': 'ok', 'det': 'Seq 004', 't': t}}
+    chk = {'6': {'st': 'diff', 'det': '天数 3≠2', 't': '28/12/2026, 11:00:00'},
+           '7': {'st': 'missing', 'det': '系统里没有 004 11/06/2026（共 3 条记录）', 't': '28/12/2026, 11:00:00'},
+           '8': {'st': 'ok', 'det': 'ok', 't': '28/12/2026, 11:00:00'}}
+    text = json.dumps({'tool': 'protheus-afastamento', 'v': 7, 'ns': '', 'results': res, 'check': chk}, ensure_ascii=False)
+    (HERE / 'afastamento_res.json').write_text(text, encoding='utf-8')
+    for lang in ('zh', 'pt'):
+        shutil.copyfile(P('afastamento', 'in.xlsx'), HERE / f'afastamento_tmp.xlsx')
+        core, = old('protheus-afastamento', 'afast_core')
+        core.writeback(P('afastamento', 'in.xlsx'), [text], lang, P('afastamento', f'out_{lang}.xlsx'))
+    (HERE / 'afastamento_tmp.xlsx').unlink()
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]]()
     print('golden written for', sys.argv[1])
