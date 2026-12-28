@@ -16,6 +16,14 @@ def test_flags_data_and_secrets(tmp_path):
     assert len(bad) == 4
 
 
+
+def test_flags_windows_user_folder(tmp_path):
+    (tmp_path / 'p.md').write_text('repo at C:\\' + 'Users\\some.body\\proj')
+    (tmp_path / 'q.py').write_text("HOME = 'C:/" + "Users/Ana/Desktop'")
+    (tmp_path / 'ok.md').write_text('%USERPROFILE%\\proj  C:\\' + 'Users\\<you>  C:\\' + 'Users\\colega\\Desktop')
+    bad = guard.scan([str(tmp_path / f) for f in ('p.md', 'q.py', 'ok.md')], root=tmp_path)
+    assert bad == ['p.md: Windows user folder', 'q.py: Windows user folder']
+
 def test_allows_golden(tmp_path):
     g = tmp_path / 'tests' / 'golden'
     g.mkdir(parents=True)

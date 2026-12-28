@@ -2,6 +2,9 @@
 
 把 Excel「Lançamentos」页里 Status = PRONTO 的病假条（atestados / afastamentos）录进 Protheus → Personnel Management → **Leave File**。
 
+![页面（测试数据）](page_afastamento.png)
+![结果 Excel（测试数据）](excel_afastamento.png)
+
 ## 每条怎么做
 
 搜工号 → 选绿色行（紫色 / 粉色 br_pink 是调动前的旧记录，不选）→ Maintenance → 翻完所有记录防重复 → 新增一行 → Absence Code → Leave Dt.（关账提示点 Yes）→ Days No.（核对系统算出的结束日 = Excel Data Fim）→ CID（空就不填；F3 → ICD 搜索 → 第一行 → OK）→ Confirm → Success record changed 点 Close。

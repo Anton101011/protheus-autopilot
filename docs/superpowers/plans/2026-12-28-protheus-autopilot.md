@@ -11,10 +11,10 @@
 **Spec:** `docs/superpowers/specs/2026-12-28-protheus-autopilot-design.md`
 
 **Old sources (read-only, copy from):**
-- `C:\Users\dongxu.ma\protheus-afastamento`, called A below;
-- `C:\Users\dongxu.ma\protheus-dependentes`, called D;
-- `C:\Users\dongxu.ma\protheus-transfer`, called T;
-- `C:\Users\dongxu.ma\protheus-rescisao`, called R.
+- `%USERPROFILE%\protheus-afastamento`, called A below;
+- `%USERPROFILE%\protheus-dependentes`, called D;
+- `%USERPROFILE%\protheus-transfer`, called T;
+- `%USERPROFILE%\protheus-rescisao`, called R.
 
 ## Global Constraints
 - Business rules of every flow unchanged. Transfer: v2 behaviour, steps, defaults, rules and scripts unchanged; only duplicated helpers may be swapped for `common.js` helpers of the same name, and only with T's jsdom tests passing before and after.

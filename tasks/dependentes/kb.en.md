@@ -2,6 +2,9 @@
 
 For each employee of the Excel list (header SRA or Nome do Colaborador, Filial, optional Data Admissão), on the Protheus **Dependants** page: search the name → select → F11 imports the dependants → Maintenance → Branch → fill eSoc Dp Tp and Fam.Al. D.C. from the Kinship → Confirm.
 
+![Page (test data)](page_dependentes.png)
+![Result Excel (test data)](excel_dependentes.png)
+
 ## Search rules
 
 The search box takes 28 characters: it searches with the first 28; the system Name (30 characters) must match the first 30 exactly. Several records with the same name: filter by Filial (Branch starts with the Filial), then by Data Admissão; still more than one → Failed · several in the same branch. Same Registration in several branches (purple = old transfer record, green = active) → **Manual check · transferred employee**, nothing imported or changed. One record but branch ≠ Excel Filial → **Manual check · branch mismatch**.

@@ -2,6 +2,9 @@
 
 按 Excel 名单（表头 SRA 或 Nome do Colaborador、Filial，可选 Data Admissão）逐人处理 Protheus → **Dependants**：搜姓名 → 选中员工 → F11 导入家属 → Maintenance → Branch 选网点 → 按 Kinship 填 eSoc Dp Tp、Fam.Al. D.C. → Confirm 保存。
 
+![页面（测试数据）](page_dependentes.png)
+![结果 Excel（测试数据）](excel_dependentes.png)
+
 ## 找人规则
 
 搜索框最多 28 个字符：用姓名前 28 个字符搜；系统 Name 字段 30 个字符，前 30 个字符必须完全一致才算找到。同名多条：先按 Filial（Branch 以 Filial 开头），同网点仍多条再按入职日期 Data Admissão；还分不出 → 失败 · 同网点多条数据。同一 Registration 出现在多个网点（紫 = 调岗旧记录，绿 = 在职）→ **待人工确认 · 调岗员工**，不导入不维护。唯一记录但网点 ≠ Excel Filial → **待人工确认 · 网点不一致**。

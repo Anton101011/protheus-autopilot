@@ -242,9 +242,9 @@ class App:
             m.add_command(label=self.t(k), command=lambda fn=fn: fn(p))
         mb['menu'] = m
         mb.pack(side='right')
-        w['bar'] = tb.Progressbar(c, bootstyle='success', maximum=max(1, self.n_sel()))
+        w['bar'] = tb.Progressbar(c, bootstyle='success', maximum=max(1, -(-self.n_sel() // len(self.parts))))   # 满 = 做完平均一份
         w['bar'].pack(fill='x', pady=(10, 6))
-        for k in ('l1', 'l2', 'l3'):
+        for k in ('l1', 'l2'):
             w[k] = self.lab(c, '', F_B if k == 'l1' else F_S, INK if k == 'l1' else MUTED, anchor='w')
             w[k].pack(fill='x')
         bt = tk.Frame(c, bg=CARD)
@@ -346,12 +346,6 @@ class App:
             cur = (w.prog or {}).get('cur') if w and st in ('running', 'stalled') else None
             card['l1'].configure(text=f"{self.t('w_did').format(d=len(mine))}   ✅ {c['ok']}   ⚠ {c['mid']}   ❌ {c['bad']}")
             card['l2'].configure(text=self.t('w_cur').format(r=cur) if cur else '')
-            eta = ''
-            if st == 'running':
-                t0, d0 = self.rt.setdefault('all', (now, len(done)))
-                rate = (len(done) - d0) / max(1, now - t0)
-                eta = self.t('w_eta').format(e=mmss(now - t0), r=mmss((self.n_sel() - len(done)) / rate) if rate else '…')
-            card['l3'].configure(text=eta)
             act = 'b_open' if st in ('idle', 'manual') else 'b_go' if st == 'ready' or (st == 'login' and not w.armed) \
                 else 'b_resume' if st in ('paused', 'stopped') else 'b_pause'
             card['main'].configure(text=self.t(act), state='disabled' if st == 'done' else 'normal', command=lambda p=p, a=act: self.act(p, a))
@@ -364,7 +358,12 @@ class App:
         if hasattr(self, 'f_bar') and self.f_bar.winfo_exists():
             n = self.n_sel()
             self.f_bar.configure(maximum=max(1, n), value=len(done))
-            self.f_txt.configure(text=f'{len(done)}/{n}' if n else '')
+            eta = ''
+            if any(w.state == 'running' for w in self.workers.values()):     # 剩余时间按总进度算一次
+                t0, d0 = self.rt.setdefault('all', (now, len(done)))
+                rate = (len(done) - d0) / max(1, now - t0)
+                eta = '   ' + self.t('w_eta').format(e=mmss(now - t0), r=mmss((n - len(done)) / rate) if rate else '…')
+            self.f_txt.configure(text=f'{len(done)}/{n}{eta}' if n else '')
             self.f_cnt.configure(text=f"✅ {cnt['ok']}   ⚠ {cnt['mid']}   ❌ {cnt['bad']}" if n else '')
         if self.parts and int(time.time()) % 5 == 0:
             self.save_session()
@@ -712,7 +711,7 @@ def selftest(outdir, files):
                 (out / f'{t.ID}_{m}.js').write_text(t.script(d, m, 'pt', '_w1') + t.cmd(m, [x['row'] for x in d]), encoding='utf-8')
             t.writeback(f, ['{"results": {}}'], t.MODES[0], 'pt', out / f'{t.ID}_resultado.xlsx')
         lines.append(f'{t.ID}={len(d)}')
-    hit = ai.Index(ai.chunks(ai.kb_text())).search('No Age Limit', 1)[0][:20]
+    hit = ai.Index(ai.chunks(ai.kb_text())).search('No Age Limit', 1)[0].split('\n')[0].strip('# ').replace(' ', '_')
     (out / 'selftest.txt').write_text(f"OK {' '.join(lines)} browsers={sorted(cdp.find_browsers())} kb={hit}", encoding='utf-8')
 
 

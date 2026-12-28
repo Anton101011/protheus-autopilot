@@ -2,6 +2,9 @@
 
 Na tela **Supplemental Termination in Batches** do Protheus, marca os funcionários da planilha (coluna A Filial, B Matricula, C Nome, cabeçalho na 1ª linha). **Só marca: nunca desmarca e nunca clica em Calculate**. Depois de marcar, você confere e decide se clica em Calculate.
 
+![Tela (dados de teste)](page_rescisao.png)
+![Excel de resultado (dados de teste)](excel_rescisao.png)
+
 ## Preparação
 
 1. Entre no Protheus (English), abra Supplemental Termination in Batches e filtre os funcionários.

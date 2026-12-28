@@ -2,7 +2,7 @@
 
 One tool for 4 jobs: **Leave**, **Dependants**, **Termination in Batches** and **Transfers**. Choose an Excel file: the tool recognises the flow from the header, opens the browser itself, injects the script, splits the work between windows, skips whatever gets stuck and writes a summary Excel at the end. The original Excel is never changed.
 
-![Main window](ui_en_dependentes.png)
+![Main window](ui_en_running.png)
 
 ## Install and first start
 
@@ -10,6 +10,8 @@ One tool for 4 jobs: **Leave**, **Dependants**, **Termination in Batches** and *
 2. Windows may say "Windows protected your PC" (the program is not digitally signed): click "More info" → "Run anyway".
 3. Chrome or Edge must be installed. The tool uses its own browser profile and does not touch your everyday browser.
 4. Switch 中文 / Português / English at the top right; windows that are running are not affected.
+
+![When finished](ui_en_done.png)
 
 ## How the flow is recognised
 
@@ -78,8 +80,6 @@ Card buttons: **Start**, **Pause**, **Resume**, **Open**, **Hide** / **Show**. M
 ## Transfers (same mode as before)
 
 Transfers do not use the queue; the screen is the v2 one: group list + Copy filter / Copy full script / verify / write back to Excel / redo / popup rules / steps. New: **⚡ Inject into browser** runs the script straight in the tool's browser, no F12 paste. **Transfer of Processes is always manual.** See the "Transfers" chapter.
-
-![Transfers](ui_en_transfer.png)
 
 ## AI assistant
 

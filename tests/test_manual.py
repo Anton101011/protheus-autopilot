@@ -1,5 +1,6 @@
 """三语手册：三个文件都生成；界面上的状态 / 按钮 / 模式名称都在本语言手册里；不含主机地址和 11 位数字。"""
 import re
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture(scope='module')
 def out(tmp_path_factory):
     d = tmp_path_factory.mktemp('manual')
-    r = subprocess.run([sys.executable, str(ROOT / 'manual' / 'make.py'), str(d)], capture_output=True, text=True, encoding='utf-8')
+    r = subprocess.run([sys.executable, str(ROOT / 'manual' / 'make.py'), str(d)], capture_output=True, text=True, encoding='utf-8',
+                       env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     assert r.returncode == 0, r.stderr
     return d
 

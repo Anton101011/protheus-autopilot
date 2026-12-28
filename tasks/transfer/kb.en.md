@@ -4,6 +4,8 @@ Automates Protheus batch transfers (Personnel Management → **Transfers**, GPEA
 
 ![Transfers](ui_en_transfer.png)
 
+![Result Excel (test data)](excel_transfer.png)
+
 ## Preparation
 
 The list needs the columns Matricula, CPF, Nome…, Filial PARA, Centro de custo PARA. Click "Choose Excel" (or copy the whole table with its header and click "Paste Excel table (with header)"). The program checks registration (6 digits), CPF (11 digits), branch / CC filled and duplicates; if something is wrong it lists it and asks whether to continue, and those people's groups get ⚠. Each group's files go to Desktop\Transfer_<list name>\.

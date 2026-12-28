@@ -4,6 +4,8 @@ Automatiza as transferências em lote do Protheus (Personnel Management → **Tr
 
 ![Transferências](ui_pt_transfer.png)
 
+![Excel de resultado (dados de teste)](excel_transfer.png)
+
 ## Preparação
 
 A lista precisa das colunas: Matricula, CPF, Nome…, Filial PARA, Centro de custo PARA. Clique em "Escolher planilha" (ou copie a tabela inteira com cabeçalho e clique em "Colar tabela do Excel (com cabeçalho)"). O programa valida matrícula (6 dígitos), CPF (11 dígitos), filial / CC preenchidos e duplicados; se houver problema, mostra a lista e pergunta se continua, e os grupos dessas pessoas ficam com ⚠. Os arquivos de cada grupo ficam em Área de trabalho\Transfer_<nome da lista>\.

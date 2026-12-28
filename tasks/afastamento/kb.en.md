@@ -2,6 +2,9 @@
 
 Enters into Protheus → Personnel Management → **Leave File** the sick notes / leaves of the "Lançamentos" sheet whose Status = PRONTO.
 
+![Page (test data)](page_afastamento.png)
+![Result Excel (test data)](excel_afastamento.png)
+
 ## What happens for each record
 
 Search the registration → green row (purple / pink br_pink is an old record from a transfer, not used) → Maintenance → page through all records to avoid duplicates → new row → Absence Code → Leave Dt. (closed period warning → Yes) → Days No. (checks the system end date = Excel Data Fim) → CID (empty = not filled; F3 → ICD → first row → OK) → Confirm → Success record changed → Close.

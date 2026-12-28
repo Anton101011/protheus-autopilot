@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_OK = ('tests/golden/', 'tests/data/')
 BAD_NAME = re.compile(r'(\.xlsx?|\.csv)$|(^|/)default_url\.txt$|(^|/)session\.json$', re.I)
-BAD_TEXT = [(re.compile(b'cloud' + b'totvs', re.I), 'Protheus host'), (re.compile(rb'(?<!\d)\d{11}(?!\d)'), 'CPF-like number')]
+BAD_TEXT = [(re.compile(b'cloud' + b'totvs', re.I), 'Protheus host'), (re.compile(rb'(?<!\d)\d{11}(?!\d)'), 'CPF-like number'),
+            (re.compile(rb'[A-Za-z]:[\\/]+Users[\\/]+(?!<you>|colega[\\/])[\w.-]+', re.I), 'Windows user folder')]
 
 
 def scan(paths, root=ROOT):

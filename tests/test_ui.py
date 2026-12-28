@@ -85,6 +85,8 @@ def test_transfer_page_builds(app, tmp_path, monkeypatch):
     assert a.load(str(make_xlsx(tmp_path / 't.xlsx', 25))) and a.task.ID == 'transfer'
     a.build()
     assert a.tp.tree.get_children() == ('1', '2') and (tmp_path / 'Transfer_t').is_dir()
+    a.set_lang('pt')                                                       # 换语言：分组和那行说明都还在
+    assert a.tp.tree.get_children() == ('1', '2') and '25' in a.tp.info.cget('text')
 
 
 def test_selftest_ok(tmp_path):

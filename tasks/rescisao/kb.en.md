@@ -2,6 +2,9 @@
 
 On the Protheus **Supplemental Termination in Batches** page, ticks the employees of the Excel list (column A Filial, B Matricula, C Nome, header in row 1). **It only ticks: it never unticks and never clicks Calculate**. After ticking, you check and decide whether to click Calculate.
 
+![Page (test data)](page_rescisao.png)
+![Result Excel (test data)](excel_rescisao.png)
+
 ## Preparation
 
 1. Log in to Protheus (English), open Supplemental Termination in Batches and filter the employees.

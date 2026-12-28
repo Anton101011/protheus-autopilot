@@ -2,6 +2,9 @@
 
 Lança no Protheus → Personnel Management → **Leave File** os atestados / afastamentos da aba "Lançamentos" com Status = PRONTO.
 
+![Tela (dados de teste)](page_afastamento.png)
+![Excel de resultado (dados de teste)](excel_afastamento.png)
+
 ## O que é feito em cada registro
 
 Pesquisa a matrícula → linha verde (roxo / rosa br_pink é registro antigo de transferência, não é usado) → Maintenance → percorre todos os registros para evitar duplicado → nova linha → Absence Code → Leave Dt. (aviso de período fechado → Yes) → Days No. (confere a data fim calculada = Data Fim da planilha) → CID (vazio = não preenche; F3 → ICD → primeira linha → OK) → Confirm → Success record changed → Close.

@@ -4,6 +4,8 @@
 
 ![批量调动](ui_zh_transfer.png)
 
+![结果 Excel（测试数据）](excel_transfer.png)
+
 ## 准备
 
 名单 Excel 要有这些列：Matricula、CPF、Nome…、Filial PARA、Centro de custo PARA。点「选择 Excel」（或在 Excel 里连表头复制整张表，点「粘贴 Excel 表格（连表头复制）」）。程序校验工号 6 位、CPF 11 位、网点 / 成本中心不为空、没有重复；有问题会列出来问你要不要继续，这些人所在的组标 ⚠。每组的文件放在 桌面\Transfer_<名单名>\。

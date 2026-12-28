@@ -36,6 +36,7 @@ class TransferPage:
         if c and c[0] == app.cfg['xlsx']:
             self.state, self.work = c[1], c[2]
             self.refresh()
+            self.show_info(**c[3])
         elif app.cfg['xlsx'] and app.data:
             self.open_state(Path(app.cfg['xlsx']).stem, [p for p in app.data if p['row'] >= 2], app.cfg['xlsx'], None, 2)
 
@@ -105,7 +106,7 @@ class TransferPage:
         f = ttk.Frame(nb, padding=10)
         nb.add(f, text=self.t('tab_cfg'))
         ttk.Label(f, text=self.t('rules'), font=FB).pack(anchor='w')
-        self.rtree = ttk.Treeview(f, columns=('re', 'act', 'desc'), show='headings', height=7)
+        self.rtree = ttk.Treeview(f, columns=('re', 'act', 'desc'), show='headings', height=5)
         for c, h, w in zip(('re', 'act', 'desc'), self.t('rule_cols'), [200, 65, 200]):
             self.rtree.heading(c, text=h)
             self.rtree.column(c, width=w)
@@ -116,17 +117,17 @@ class TransferPage:
         for i, (k, fn) in enumerate([('add', lambda: self.edit_rule(new=True)), ('edit', self.edit_rule), ('del', self.del_rule),
                                      ('imp', self.imp_rules), ('exp', self.exp_rules), ('reset', self.reset_cfg)]):
             ttk.Button(rb, text=self.t(k), command=fn).grid(row=i // 3, column=i % 3, padx=(0, 4), pady=1, sticky='we')
-        ttk.Label(f, text=self.t('rule_hint'), foreground='#666', wraplength=480, font=('Microsoft YaHei UI', 9)).pack(anchor='w', pady=4)
+        ttk.Label(f, text=self.t('rule_hint'), foreground='#666', wraplength=380, font=('Microsoft YaHei UI', 9)).pack(anchor='w', pady=4)
         ttk.Label(f, text=self.t('steps'), font=FB).pack(anchor='w', pady=(10, 2))
         names, opts = self.t('step_names'), {self.t('auto'): 'auto', self.t('manual'): 'manual'}
         for k in settings.STEPS:
             r = ttk.Frame(f)
             r.pack(fill='x', pady=1)
-            ttk.Label(r, text=names[k], width=44).pack(side='left')
             cb = ttk.Combobox(r, values=list(opts), state='disabled' if k == 'top' else 'readonly', width=13)
             cb.set(self.t(self.cfg['steps'][k]))
             cb.bind('<<ComboboxSelected>>', lambda e, k=k, cb=cb: self.set_step(k, opts[cb.get()]))
-            cb.pack(side='left')
+            cb.pack(side='right')
+            ttk.Label(r, text=names[k], wraplength=250).pack(side='left')
         self.fill_rules()
 
     # ---------- 配置 ----------
@@ -246,11 +247,13 @@ class TransferPage:
             messagebox.showerror(self.t('m_cfg_bad'), str(e))
         self.save()
         self.refresh()
-        sizes = [len(x) for x in groups]
-        chk = self.t('m_chk_bad').format(n=len(bad)) if bad else self.t('m_chk_ok')
-        self.info.configure(foreground='#333', text=self.t('m_info').format(
-            n=len(people), a=people[0]['row'], b=people[-1]['row'], g=len(groups), last=sizes[-1], chk=chk, work=work))
-        self.app.tp_cache = (self.app.cfg['xlsx'] if src else stem, self.state, work)
+        info = dict(n=len(people), a=people[0]['row'], b=people[-1]['row'], g=len(groups), last=len(groups[-1]), bad=len(bad), work=work)
+        self.show_info(**info)
+        self.app.tp_cache = (self.app.cfg['xlsx'], self.state, work, info)   # 切换语言时界面重建，名单和这行说明都沿用
+
+    def show_info(self, bad, **kw):
+        chk = self.t('m_chk_bad').format(n=bad) if bad else self.t('m_chk_ok')
+        self.info.configure(foreground='#333', text=self.t('m_info').format(chk=chk, **kw))
 
     def gids(self):
         return sorted({*self.state['groups_of'].values(), *map(int, self.state.get('redo_groups', {}))})

@@ -14,7 +14,8 @@ CSS = """body{font:15px/1.65 'Segoe UI','Microsoft YaHei UI',sans-serif;color:#0
 main{max-width:980px;margin:0 auto;padding:24px 32px 80px;background:#fff}nav.l{text-align:right}nav.l a{margin-left:12px}
 h1{font-size:28px;border-bottom:3px solid #2563EB;padding-bottom:8px}h2{margin-top:44px;border-left:5px solid #2563EB;padding-left:10px}
 h3{margin-top:26px;color:#1E3A8A}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #E6E9F0;padding:6px 9px;
-text-align:left;vertical-align:top}td:first-child{min-width:5.5em}th{background:#EEF2FF}code{background:#F1F5F9;padding:1px 5px;border-radius:4px}a{color:#2563EB}
+text-align:left;vertical-align:top}td:first-child{min-width:5.5em}th{background:#EEF2FF}
+code{background:#F1F5F9;padding:1px 5px;border-radius:4px}a{color:#2563EB}
 img{max-width:100%;border:1px solid #E6E9F0;border-radius:6px;margin:10px 0}.toc{background:#F8FAFC;padding:10px 24px;border-radius:6px}"""
 
 

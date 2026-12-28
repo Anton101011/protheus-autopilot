@@ -2,6 +2,9 @@
 
 Para cada funcionário da planilha (cabeçalho SRA ou Nome do Colaborador, Filial, opcional Data Admissão), na tela **Dependants** do Protheus: pesquisa o nome → seleciona → F11 importa os dependentes → Maintenance → filial (Branch) → preenche eSoc Dp Tp e Fam.Al. D.C. conforme o parentesco (Kinship) → Confirm.
 
+![Tela (dados de teste)](page_dependentes.png)
+![Excel de resultado (dados de teste)](excel_dependentes.png)
+
 ## Regras de busca
 
 O campo de busca aceita 28 caracteres: busca pelos 28 primeiros; o nome do sistema (30 caracteres) precisa ser idêntico nos 30 primeiros. Vários registros com o mesmo nome: filtra pela Filial (Branch começa com a Filial) e depois pela Data Admissão; se ainda houver mais de um → Falha · vários na mesma filial. Mesma Registration em várias filiais (roxo = transferência antiga, verde = ativo) → **Verificação manual · funcionário transferido**, nada é importado nem alterado. Registro único mas filial ≠ Filial da planilha → **Verificação manual · filial divergente**.

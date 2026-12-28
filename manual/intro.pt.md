@@ -2,7 +2,7 @@
 
 Uma ferramenta para 4 tarefas: **Afastamentos**, **Dependentes**, **Rescisões em lote** e **Transferências**. Escolha uma planilha: a ferramenta reconhece o fluxo pelo cabeçalho, abre o navegador sozinha, injeta o script, divide o trabalho entre janelas, pula o que travar e no fim grava uma planilha resumo. A planilha original nunca é alterada.
 
-![Tela principal](ui_pt_dependentes.png)
+![Tela principal](ui_pt_running.png)
 
 ## Instalação e primeira vez
 
@@ -10,6 +10,8 @@ Uma ferramenta para 4 tarefas: **Afastamentos**, **Dependentes**, **Rescisões e
 2. O Windows pode mostrar "O Windows protegeu o computador" (o programa não tem assinatura digital): clique em "Mais informações" → "Executar assim mesmo".
 3. É preciso ter Chrome ou Edge. A ferramenta usa um perfil próprio, sem mexer no seu navegador do dia a dia.
 4. No canto superior direito troque entre 中文 / Português / English; as janelas que estão rodando não são afetadas.
+
+![Tela ao terminar](ui_pt_done.png)
 
 ## Como o fluxo é reconhecido
 
@@ -78,8 +80,6 @@ Botões do cartão: **Iniciar**, **Pausar**, **Retomar**, **Abrir**, **Ocultar**
 ## Transferências (mesmo modo de antes)
 
 As transferências não usam a fila; a tela é a mesma da v2: lista de grupos + Copiar filtro / Copiar script completo / conferência / gravar no Excel / refazer / regras de pop-up / etapas. Novo: **⚡ Injetar no navegador** roda o script direto no navegador da ferramenta, sem colar no F12. **Transfer of Processes é sempre manual.** Veja o capítulo "Transferências".
-
-![Transferências](ui_pt_transfer.png)
 
 ## Assistente de IA
 

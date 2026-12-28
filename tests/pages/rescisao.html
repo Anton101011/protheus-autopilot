@@ -12,7 +12,7 @@ customElements.define('wa-button', class extends HTMLElement { connectedCallback
   this.addEventListener('click', () => clicks.push(this.getAttribute('caption'))); } });
 customElements.define('wa-tgrid', class extends HTMLElement { connectedCallback() { if (this.shadowRoot) return;
   const r = this.attachShadow({ mode: 'open' });
-  r.innerHTML = '<table><thead><tr><th></th><th>Branch</th><th>Registration</th><th>Name</th></tr></thead><tbody></tbody></table><div class="horizontal-scroll" tabindex="0"></div>';
+  r.innerHTML = '<style>td{padding:2px 10px}tr.selected-row{background:#cde}</style><table><thead><tr><th></th><th>Branch</th><th>Registration</th><th>Name</th></tr></thead><tbody></tbody></table><div class="horizontal-scroll" tabindex="0"></div>';
   r.querySelector('.horizontal-scroll').addEventListener('keydown', (e) => { if (e.key === 'PageDown') pos = Math.min(pos + 8, ALL.length - 8);
     if (e.key === 'PageUp') pos = Math.max(pos - 8, 0); draw(); });
   draw(); } });
@@ -21,7 +21,7 @@ function draw() {
   tb.innerHTML = '';
   ALL.slice(pos, pos + 8).forEach((p, j) => { const i = pos + j, tr = document.createElement('tr');
     tr.className = i === sel ? 'selected-row' : '';
-    tr.innerHTML = `<td><div class="image-cell" style="background-image:url(${p.on ? 'lbok_mdi.png' : 'lbno_mdi.png'})"></div></td><td>${p.branch}</td><td>${p.reg}</td><td>${p.name}</td>`;
+    tr.innerHTML = `<td><div class="image-cell" style="background-image:url(${p.on ? 'lbok_mdi.png' : 'lbno_mdi.png'})">${p.on ? '☑' : '☐'}</div></td><td>${p.branch}</td><td>${p.reg}</td><td>${p.name}</td>`;
     tr.addEventListener('click', () => { sel = i; draw(); });
     tr.addEventListener('dblclick', () => { if (sel === i) { p.on = !p.on; window.toggles = (window.toggles || 0) + 1; draw(); } });
     tb.append(tr); });

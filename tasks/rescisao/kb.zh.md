@@ -2,6 +2,9 @@
 
 在 Protheus **Supplemental Termination in Batches**（批量补充离职）页面，按 Excel 名单（A 列 Filial、B 列 Matricula、C 列 Nome，第一行表头）把对应员工勾上。**只勾选，从不取消勾选，从不点 Calculate**：勾完由你自己检查，再决定点不点 Calculate。
 
+![页面（测试数据）](page_rescisao.png)
+![结果 Excel（测试数据）](excel_rescisao.png)
+
 ## 准备
 
 1. 登录 Protheus（English），打开 Supplemental Termination in Batches，筛选出要处理的员工列表。
